@@ -33,17 +33,18 @@ PER_TOPIC, MAX_AGE = 10, 5 * 86400
 #   KFF Health News  CC BY-NC-ND, feeds welcome    https://kffhealthnews.org/syndication/
 #   The Conversation CC BY-ND, counter required    https://theconversation.com/republishing-guidelines
 #   Stateline        CC BY-NC-ND                   https://stateline.org/republishing-guidelines
+#   NASA             US government work            https://www.usa.gov/government-copyright
 #   Global Voices    CC BY                         https://globalvoices.org/about/global-voices-attribution-policy/
-ND, NCND, BY = ('CC BY-ND 4.0', 'https://creativecommons.org/licenses/by-nd/4.0/'), ('CC BY-NC-ND 4.0', 'https://creativecommons.org/licenses/by-nc-nd/4.0/'), ('CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/')
+ND, NCND, BY, US = ('CC BY-ND 4.0', 'https://creativecommons.org/licenses/by-nd/4.0/'), ('CC BY-NC-ND 4.0', 'https://creativecommons.org/licenses/by-nc-nd/4.0/'), ('CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'), ('US government work', 'https://www.usa.gov/government-copyright')
 OPEN = {
     'world': [('Global Voices', 'https://globalvoices.org/feed/', BY)],
     'us': [('Stateline', 'https://stateline.org/feed/', NCND)],
     'business': [('The Conversation', 'https://theconversation.com/us/business/articles.atom', ND)],
     'tech': [('The Conversation', 'https://theconversation.com/us/technology/articles.atom', ND)],
-    'science': [('The Conversation', 'https://theconversation.com/us/environment/articles.atom', ND)],
+    'science': [('NASA', 'https://www.nasa.gov/news-release/feed/', US), ('The Conversation', 'https://theconversation.com/us/environment/articles.atom', ND)],
     'health': [('KFF Health News', 'https://kffhealthnews.org/feed/', NCND), ('The Conversation', 'https://theconversation.com/us/health/articles.atom', ND)],
 }
-OPEN_MAX, OPEN_AGE = 3, 12 * 86400
+OPEN_MAX, OPEN_AGE = 3, 16 * 86400
 # Stories that these publishers only carry for someone else are not theirs to share.
 NOT_THEIRS = re.compile(r'all rights reserved|(re)?published (here )?(with permission|under (a|an) (content|media|partnership))|(story|article|piece|post|report) (was|is|has been) (first |originally |co-)*(re)?(published|produced|appeared) (first )?(by|on|in|at|from|with) (?!KFF|The Conversation|Stateline|Global Voices)|originally appeared (on|in|at) (?!KFF|The Conversation|Stateline|Global Voices)|Associated Press|partnership (that includes|with) ', re.I)
 
@@ -157,16 +158,20 @@ class Clean(HTMLParser):
         return re.sub(r'\s+', ' ', s).strip()
 
 
+WHY = []  # shown in the job's log
+
+
 def full_story(f, item, lic):
     c = Clean()
     c.feed(f.get('encoded') or f.get('content') or '')
     body = c.result()
     text = plain(body)
+    WHY.append('short' if len(text) < 1200 else 'not theirs' if NOT_THEIRS.search(text) else 'cut off' if re.search(r'(…|\[…\]|\.\.\.)$', text) else 'no counter' if item['src'] == 'The Conversation' and not c.counter else 'ok')
     if len(text) < 1200 or NOT_THEIRS.search(text) or re.search(r'(…|\[…\]|\.\.\.)$', text):
         return None
     if item['src'] == 'The Conversation' and not c.counter:
         return None  # their counter is a condition of republishing
-    by = plain(f.get('creator') or f.get('author_name') or '')
+    by = plain(f.get('creator') or f.get('author_name') or '') if item['src'] != 'NASA' else 'NASA'
     if not by:
         return None
     return {'id': item['id'], 'by': by[:300], 'html': body, 'gaps': c.gaps, 'lic': lic[0], 'licurl': lic[1], 'counter': c.counter, 'min': max(1, round(len(text.split()) / 220))}
@@ -234,7 +239,8 @@ def news(now):
         for src, url, lic in OPEN.get(topic, []):
             try:
                 found = parse_feed(get(url), src, topic, now, lic)
-                print(f'full {topic} {src}: {len(found)}')
+                print(f'full {topic} {src}: {len(found)}', {w: WHY.count(w) for w in set(WHY)})
+                WHY.clear()
                 whole += found[:OPEN_MAX]
             except Exception as e:
                 print(f'full {topic} {src}: failed, {e!r}')
