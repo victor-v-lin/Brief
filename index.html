@@ -22,7 +22,7 @@ document.documentElement.dataset.theme=t==='dark'||(t==='auto'&&matchMedia('(pre
 :root{--bg:#F7F4EE;--card:#fff;--soft:#EFEBE2;--text:#221D26;--muted:#6B6570;--line:rgba(34,29,38,.09);--main:#5C3F74;--on:#fff;--tint:#EFE6F4;--gold:#8F6310;--gold-soft:#F8EDD3;--up:#2C6A4A;--down:#B3362D;--glass:rgba(255,255,255,.88);--shadow:0 8px 28px rgba(48,40,52,.10);--serif:ui-serif,"New York",Georgia,serif;color-scheme:light}
 :root[data-theme=dark]{--bg:#131016;--card:#1E1A22;--soft:#29242E;--text:#F2EEF3;--muted:#A8A0AD;--line:rgba(242,238,243,.10);--main:#CBB0E0;--on:#20132B;--tint:#33263F;--gold:#E8BF66;--gold-soft:#332A16;--up:#86CBA2;--down:#F08A80;--glass:rgba(32,27,37,.9);--shadow:0 10px 30px rgba(0,0,0,.42);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:contain}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 body.big{font-size:18px}
 #app{max-width:600px;margin:0 auto;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 116px)}
@@ -117,6 +117,11 @@ input::placeholder{color:var(--muted);opacity:1}
 .alert{background:var(--gold-soft);color:var(--gold);border-radius:20px;padding:14px 16px;display:flex;gap:12px;align-items:center;font-weight:600;margin-bottom:12px}
 .alert span{flex:1}
 .tv{padding:14px;overflow:hidden}.tv iframe{max-width:100%}
+.full{font:400 1.12em/1.65 var(--serif);margin-top:18px;overflow-wrap:break-word}.full p,.full ul,.full ol,.full blockquote{margin:0 0 1em}.full h2,.full h3{font:700 1.18em/1.3 var(--serif);margin:1.5em 0 .5em}.full blockquote{border-left:3px solid var(--main);padding-left:16px}.full li{margin-bottom:.4em}
+.tag{color:var(--main);font-weight:600}
+.hero span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#pull{position:fixed;z-index:25;left:50%;top:env(safe-area-inset-top);width:44px;height:44px;margin-left:-22px;border-radius:50%;background:var(--card);color:var(--main);box-shadow:var(--shadow);display:grid;place-items:center;transform:translateY(-60px);opacity:0;pointer-events:none}
+#pull.ease{transition:transform .22s,opacity .22s}#pull.ready{background:var(--main);color:var(--on)}#pull.go svg{animation:spin .8s linear infinite}
 .appicon{width:46px;height:46px;border-radius:14px;flex:none}
 .google{background:var(--card);box-shadow:var(--shadow)}.google svg{width:20px;height:20px;flex:none}
 .dock{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);width:min(calc(100% - 24px),440px);display:flex;align-items:center;gap:4px;padding:7px;border-radius:34px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid var(--line);box-shadow:var(--shadow);font-size:16px}
@@ -133,6 +138,7 @@ input::placeholder{color:var(--muted);opacity:1}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 512 512"><rect width="512" height="512" fill="#5C3F74"/><rect x="126" y="112" width="260" height="288" rx="38" fill="#F6E2B3"/><path d="M178 180h156M178 228h92" fill="none" stroke="#5C3F74" stroke-width="28" stroke-linecap="round"/><path d="M178 336l50-46 38 30 68-66" fill="none" stroke="#5C3F74" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <main id="app"><div class="empty"><b>Opening Brief</b></div></main>
 <nav id="dock" class="dock" aria-label="Main"></nav>
+<div id="pull" aria-hidden="true"></div>
 <div id="toast" role="status" hidden></div>
 <script>
 {
@@ -186,19 +192,23 @@ const LIVE='https://raw.githubusercontent.com/victor-v-lin/Brief/data/';
 let M={stocks:'2026-12-29',rest:'2026-12-16',assets:'2026-12-29',crypto:'2026-12-30T10:50:00Z',at:'',closed:true},gotAt=0;
 const one=(u,o)=>fetch(u,o).then(r=>{if(!r.ok)throw 0;return r.json()});
 async function load(){
-  let dir='data/';
-  if(SITE)try{M=await one(LIVE+'meta.json',{cache:'no-cache',signal:AbortSignal.timeout(6000)});dir=LIVE}catch{}
-  if(dir==='data/')try{M=await one('data/meta.json')}catch{}
-  const getJ=(f,k)=>one(dir+f+(dir===LIVE?'?v='+encodeURIComponent(M[k]||'1'):'')).catch(e=>{if(dir===LIVE&&!loaded)return one('data/'+f);throw e});
-  getJ('news.json','news').then(n=>{NEWS=n;render(true)}).catch(()=>{failed=!NEWS.length;render(true)});
+  let dir='data/',meta=null;
+  if(SITE)try{meta=await one(LIVE+'meta.json?t='+Math.floor(Date.now()/6e4),{cache:'no-cache',signal:AbortSignal.timeout(8000)});dir=LIVE}catch{}
+  if(!meta&&loaded&&NEWS.length)return SITE?false:true;      /* offline: keep what is on screen */
+  if(!meta)try{meta=await one('data/meta.json')}catch{}
+  if(meta)M=meta;
+  const getJ=(f,k)=>one(dir+f+(dir===LIVE?'?v='+encodeURIComponent(M[k]||'1'):'')).catch(e=>{if(dir===LIVE)return one('data/'+f);throw e});
+  /* A price fetched just now is newer than the saved copy, so it stays. */
+  const put=x=>{const o=INST.get(x.id);if(o?.fin||o?.live){const{p,c,at,fin,live}=o;Object.assign(x,{p,c,at,fin,live})}INST.set(x.id,x);return x.id};
+  let ok=true;
+  const news=getJ('news.json','news').then(n=>{NEWS=n;render(true)}).catch(()=>{ok=false;failed=!NEWS.length;render(true)});
   try{
-    const[a,s]=await Promise.all([getJ('assets.json','crypto'),getJ('stocks.json','at')]);ORDER=[];
-    for(const[id,n,k,p,c,h]of a){INST.set(id,{id,n,k,p,c,at:k==='crypto'||id==='^VIX'?M.crypto.slice(0,10):M.assets});HIST.set(id,h);ORDER.push(id)}
-    for(const[id,n,p,c,m,v,x,f]of s){INST.set(id,{id,n,k:'stock',p,c,m,v,x,f,at:f&8?M.stocks:M.rest});ORDER.push(id)}
+    const[a,s]=await Promise.all([getJ('assets.json','crypto'),getJ('stocks.json','at')]);
+    ORDER=[...a.map(([id,n,k,p,c,h])=>{HIST.set(id,h);return put({id,n,k,p,c,at:k==='crypto'||id==='^VIX'?(id==='^VIX'?M.assets:M.crypto.slice(0,10)):M.assets})}),...s.map(([id,n,p,c,m,v,x,f])=>put({id,n,k:'stock',p,c,m,v,x,f,at:f&8?M.stocks:M.rest}))];
     loaded=true;failed=false;gotAt=Date.now();render(true);if(SITE){coins();finn(mineIds(),true);if(route.name==='stock')finn([route.arg],true)}
-    if(HIST.size<200||histAt!==M.history){for(const[id,h]of await getJ('history.json','history'))HIST.set(id,h);histAt=M.history;render(true)}
-  }catch{failed=!loaded;render(true)}
-}
+    if(HIST.size<200||histAt!==M.history){for(const[id,h]of await getJ('history.json','history'))if(INST.get(id)?.k==='stock')HIST.set(id,h);histAt=M.history;render(true)}
+  }catch{ok=false;failed=!loaded;render(true)}
+  await news;return ok}
 let histAt='';
 /* With a personal Finnhub key, prices for this person's own list come straight to their browser. The key never leaves it for anywhere else. */
 let quotedAt=0,keyBad=false;
@@ -245,10 +255,10 @@ const byId=id=>stories().find(n=>n.id===id)||st.saved[id]||st.brief.items?.find(
 const today=()=>new Date().toLocaleDateString('en-CA');
 /* Five stories from different topics. They stay fixed for the day so progress means something. */
 function brief(){
-  const all=mine();if(st.brief.day!==today()||st.brief.key!==st.newsAt||!st.brief.items?.length){
+  const all=mine(),fresh=!st.brief.done&&st.brief.news!==M.news&&route.name==='today'&&all.length>4;if(fresh||st.brief.day!==today()||st.brief.key!==st.newsAt||!st.brief.items?.length){
     if(!all.length)return[];
     const out=[],n={};for(const cap of[1,2,9])for(const s of all)if(out.length<5&&!out.includes(s)&&(n[s.c]||0)<cap){out.push(s);n[s.c]=(n[s.c]||0)+1}
-    st.brief={day:today(),key:st.newsAt,items:out,done:0};persist();
+    st.brief={day:today(),key:st.newsAt,news:M.news,items:out,done:0};persist();
   }
   return st.brief.items;
 }
@@ -282,7 +292,7 @@ function widgets(){document.querySelectorAll('[data-tv]:not([data-on])').forEach
 function lost(){if(!tvOff){tvOff=true;render(true)}}
 
 /* ---------- pieces ---------- */
-const storyRow=n=>`<a class="row story${st.read[n.id]?' read':''}" href="#story-${esc(n.id)}"><span class="grow"><b>${esc(n.t)}</b><span class="sub">${esc(CATS[n.c]||'News')} · ${esc(n.src)} · ${esc(ago(n.d))}</span></span>${st.saved[n.id]?`<span style="color:var(--gold)">${ic('mark')}</span>`:''}</a>`;
+const storyRow=n=>`<a class="row story${st.read[n.id]?' read':''}" href="#story-${esc(n.id)}"><span class="grow"><b>${esc(n.t)}</b><span class="sub">${esc(CATS[n.c]||'News')} · ${esc(n.src)} · ${esc(ago(n.d))}${n.f?` · <span class="tag">Full story</span>`:''}</span></span>${st.saved[n.id]?`<span style="color:var(--gold)">${ic('mark')}</span>`:''}</a>`;
 function spark(id){const s=series(id,30);if(s.length<3)return'<span class="spark"></span>';const v=s.map(x=>x[1]),a=Math.min(...v),b=Math.max(...v),x0=s[0][0],w=s.at(-1)[0]-x0;
   return`<svg class="spark ${cls(v.at(-1)-v[0])}" viewBox="0 0 62 28" role="img" aria-label="30-day trend"><path d="M${s.map(p=>`${((p[0]-x0)/w*62).toFixed(1)} ${(26-(p[1]-a)/((b-a)||1)*24).toFixed(1)}`).join('L')}"/></svg>`}
 function instRow(id,c,note){const q=Q(id);if(!q)return'';const old=q.k!=='crypto'&&!q.web&&q.at<tradeDay(),v=c===undefined?q.c:c;
@@ -327,7 +337,7 @@ story(id){const n=byId(id);if(!n)return head('Story','Not available any more',ba
   return`<header class="head"><div>${backTo('news','Back')}</div><div class="acts">${canTalk?rnd('talk',talking?'stop':'play',talking?'Stop listening':'Listen'):''}${rnd('savestory','mark','Save story',st.saved[id])}</div></header>`+article(n,true)+(rel.length?`<h2>Related</h2>${rel.map(storyRow).join('')}`:'')},
 news(){return head('News',`${mine().length} stories in your topics`,(ai?rnd('getnews','sync','Get the latest news'):SITE?rnd('reload','sync','Refresh'):''))
   +`<label class="search">${ic('find')}<input id="q" type="search" placeholder="Search stories" aria-label="Search stories" autocomplete="off" value="${esc(V.q)}"></label>`
-  +chips('cat',V.cat,[['all','For you'],['saved','Saved'],...st.follow.map(c=>[c,CATS[c]])])+`<div id="list">${newsList()}</div>`},
+  +chips('cat',V.cat,[['all','For you'],...(stories().some(n=>n.f)?[['full','Full stories']]:[]),['saved','Saved'],...st.follow.map(c=>[c,CATS[c]])])+`<div id="list">${newsList()}</div>`},
 markets(){
   if(!loaded)return head('Markets',clock())+(failed?broke:wait);
   return head('Markets',clock(),ai?rnd('getquotes','sync','Get the latest prices'):SITE?rnd('reload','sync','Refresh'):'')
@@ -364,14 +374,31 @@ signin(){
   const[t,b]=FORMS[form],sw=(v,l)=>`<button type="button" class="link" data-act="authform" data-v="${v}">${l}</button>`;
   return head(t,'One account for every vLin app',backTo('me','Back'))+(form==='reset'?'':`<button class="btn wide google" data-act="google">${GOOGLE} Continue with Google</button><p class="sub" style="text-align:center;margin:12px 0">or</p>`)+`<form class="card" data-form="auth" novalidate><label class="field" style="display:block">Email<input id="am" type="email" autocomplete="username" autocapitalize="none" value="${esc(email)}"></label>${form==='reset'?'':`<label class="field" style="display:block;margin-top:14px">Password<input id="ap" type="password" autocomplete="${form==='up'?'new-password':'current-password'}"></label>`}<p id="aerr" class="down" role="alert" style="font-size:.92em;margin-top:10px"></p><button class="btn main wide mt">${b}</button></form><div style="display:flex;flex-direction:column;align-items:center;margin-top:8px">${form==='in'?sw('up','New here? Create an account')+sw('reset','Forgot password?'):sw('in','Back to sign in')}</div>`}
 };
+const fulls=new Map(Object.entries((()=>{try{return JSON.parse(localStorage.getItem('brief.full')||'{}')}catch{return{}}})()));
+/* Whole articles, from publishers whose license allows it. Each is its own small file. */
+async function getFull(n){
+  if(!n?.f||fulls.has(n.id))return;fulls.set(n.id,null);
+  for(const dir of SITE?[LIVE,'data/']:['data/'])try{const f=await one(`${dir}full/${n.id}.json`);if(f?.html){fulls.set(n.id,f);break}}catch{}
+  if(!fulls.get(n.id))fulls.set(n.id,0);
+  const box=$('#full');if(box?.dataset.id===n.id)paintFull(box,n)}
+/* Rebuilt node by node from a short list of tags, so nothing in a feed can run as code. */
+function safe(src,out){for(const c of src.childNodes){if(c.nodeType===3)out.append(c.data);else if(c.nodeType===1&&/^(P|H2|H3|UL|OL|LI|BLOCKQUOTE|B|I|BR|A|SUP|SUB)$/.test(c.tagName)){const e=document.createElement(c.tagName);if(c.tagName==='A'){const h=c.getAttribute('href')||'';if(/^https?:\/\//.test(h)){e.href=h;e.target='_blank';e.rel='noopener'}}out.append(safe(c,e))}}return out}
+function paintFull(box,n){
+  const f=fulls.get(n.id);if(f===null||f===undefined){box.innerHTML='<p class="sub">Loading the full story…</p>';return}
+  if(!f){box.innerHTML='<p class="sub">The full story did not load. You can still open it at the source.</p>';return}
+  box.innerHTML=`<p class="sub">By ${esc(f.by)}, <a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.src)}</a> · ${f.min} min read</p><p class="sub">This story was originally published by <a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.src)}</a>.</p><div class="full"></div><p class="fine">${f.gaps?'Photos, charts and video':'Photos'} are on the <a href="${esc(n.u)}" target="_blank" rel="noopener">original page</a>. Shared under <a href="${/^https:/.test(f.licurl)?esc(f.licurl):'#'}" target="_blank" rel="noopener">${esc(f.lic)}</a>.</p>`;
+  safe(new DOMParser().parseFromString(f.html,'text/html').body,box.querySelector('.full'));
+  /* The Conversation asks everyone who shares its articles to include this view counter. */
+  if(/^https:\/\/counter\.theconversation\.com\/content\/\d+\/count\.gif/.test(f.counter)){const i=new Image(1,1);i.alt='';i.referrerPolicy='no-referrer-when-downgrade';i.style.cssText='border:0;width:1px;height:1px';i.src=f.counter;box.append(i)}}
+function keepFull(){const o={};for(const id of Object.keys(st.saved).slice(-25))if(fulls.get(id))o[id]=fulls.get(id);try{localStorage.setItem('brief.full',JSON.stringify(o))}catch{}}
 function article(n,page){
   const tk=(n.k||[]).filter(k=>INST.has(k));
-  return`<article><span class="pill">${esc(CATS[n.c]||'News')}</span><h1>${esc(n.t)}</h1><p class="sub mt">${esc(n.src)} · ${esc(ago(n.d))}</p><p class="lead">${esc(n.s)}</p></article>
-  <div class="mt" style="margin-top:20px"><a class="btn ${page?'main':''} wide" href="${esc(n.u)}" target="_blank" rel="noopener">Read the full story at ${esc(n.src)}</a>
+  return`<article><span class="pill">${esc(CATS[n.c]||'News')}</span><h1>${esc(n.t)}</h1><p class="sub mt">${esc(n.src)} · ${esc(ago(n.d))}</p>${n.f?`<div id="full" data-id="${esc(n.id)}" class="mt"></div>`:`<p class="lead">${esc(n.s)}</p>`}</article>
+  <div class="mt" style="margin-top:20px"><a class="btn ${page&&!n.f?'main':''} wide" href="${esc(n.u)}" target="_blank" rel="noopener">${n.f?`Open the original at ${esc(n.src)}`:`Read the full story at ${esc(n.src)}`}</a>
   ${ai?`<button class="btn wide" data-act="explain" data-v="${esc(n.id)}">Explain the background</button>`:''}</div><div id="aibox" class="card mt" hidden><p class="sub" id="aihint"></p><div class="ai" id="aiout" style="margin:0"></div><div class="src" id="aisrc"></div></div>
   ${tk.length?`<h2>Mentioned</h2>${tk.map(k=>instRow(k)).join('')}`:''}`}
 function newsList(){
-  const q=V.q.trim().toLowerCase();let l=V.cat==='saved'?Object.values(st.saved):V.cat==='all'?(q?stories().filter(okStory):mine()):mine().filter(n=>n.c===V.cat);
+  const q=V.q.trim().toLowerCase();let l=V.cat==='saved'?Object.values(st.saved):V.cat==='all'?(q?stories().filter(okStory):mine()):V.cat==='full'?mine().filter(n=>n.f):mine().filter(n=>n.c===V.cat);
   if(q)l=l.filter(n=>`${n.t} ${n.s} ${n.src} ${CATS[n.c]}`.toLowerCase().includes(q));
   l=[...l].sort((a,b)=>T(b)-T(a));
   return l.length?l.map(storyRow).join(''):`<div class="empty"><b>${V.cat==='saved'&&!q?'No saved stories':'No matches'}</b>${V.cat==='saved'&&!q?'Tap the bookmark on a story to keep it.':'Try a different word or topic.'}</div>`}
@@ -410,7 +437,8 @@ function marketBody(){
   +`<p class="fine">${V.sort==='year'?'Change over one year.':`Change on the latest day shown.${M.rest<M.stocks?` Prices marked ${md(M.rest)} are older; open one to refresh it.`:''}`}</p>`}
 
 /* ---------- alerts ---------- */
-function alerts(){const o=[];for(const[id,a]of Object.entries(st.alert)){const q=Q(id);if(!q||a.ack)continue;
+function alerts(){const o=[];for(const[id,a]of Object.entries(st.alert)){const q=Q(id);if(!q||(SITE&&!q.fin&&!q.live))continue;   /* only current prices count */
+  const hit=(a.hi&&q.p>=a.hi)||(a.lo&&q.p<=a.lo);if(a.ack){if(!hit){delete a.ack;persist()}continue}
   if(a.hi&&q.p>=a.hi)o.push({id,text:`${sym(id)} reached ${money(q.p,q.k)}, above your ${money(a.hi,q.k)} alert`});else if(a.lo&&q.p<=a.lo)o.push({id,text:`${sym(id)} fell to ${money(q.p,q.k)}, below your ${money(a.lo,q.k)} alert`})}return o}
 
 /* ---------- chart ---------- */
@@ -466,11 +494,15 @@ const STYLE='Plain text only, no markdown, no bullet symbols. Short sentences. N
 
 /* ---------- listen ---------- */
 const canTalk='speechSynthesis'in window&&'SpeechSynthesisUtterance'in window;let talking=false;
-function hush(){if(canTalk)speechSynthesis.cancel();talking=false}
-function talk(n){if(talking){hush();return render(true)}const u=new SpeechSynthesisUtterance(`${n.t}. ${n.s}`);u.onend=u.onerror=()=>{if(talking){talking=false;render(true)}};talking=true;speechSynthesis.speak(u);render(true)}
+function hush(){talking=false;if(canTalk)speechSynthesis.cancel()}
+/* Redraws the buttons on top and leaves the page under them alone. */
+function headOnly(){const t=document.createElement('template');t.innerHTML=PAGE[route.name](route.arg);const a=$('.head'),b=t.content.querySelector('.head');if(a&&b)a.replaceWith(b)}
+function talk(n){if(talking){hush();return headOnly()}
+  const body=$('#full .full'),parts=[n.t,...(body?[...body.children].map(e=>e.textContent):[n.s])].flatMap(t=>t.match(/.{1,220}(?:[.!?…]["”’)]*\s|\s|$)/gs)||[]).map(t=>t.trim()).filter(Boolean);
+  talking=true;const run=talking={};let i=0;const next=()=>{if(talking!==run)return;if(i>=parts.length){talking=false;return headOnly()}const u=new SpeechSynthesisUtterance(parts[i++]);u.lang='en-US';u.onend=next;u.onerror=()=>{if(talking===run){talking=false;headOnly()}};speechSynthesis.speak(u)};next();headOnly()}
 
 /* ---------- routing ---------- */
-let route={name:'today',arg:''},lastTab='today';const pos={};
+let drawn=false,route={name:'today',arg:''},lastTab='today';const pos={};
 function parse(){const h=location.hash.slice(1),i=h.indexOf('-');if(i>0){const k=h.slice(0,i),a=h.slice(i+1);if(k==='story')return{name:k,arg:a};if(k==='stock')return{name:k,arg:ORDER.find(x=>slug(x)===a)||''}}return{name:['today','news','markets','me','brief','signin','prices'].includes(h)?h:'today',arg:''}}
 let old='';
 function go(){hush();ctl?.abort();pos[old]=scrollY;const was=old;old=location.hash;route=parse();
@@ -481,16 +513,19 @@ function go(){hush();ctl?.abort();pos[old]=scrollY;const was=old;old=location.ha
   render();scrollTo(0,['story','stock','brief','signin','prices'].includes(route.name)?0:pos[old]||0)}
 function render(quiet){
   if(quiet){const p=parse();if(p.arg!==route.arg)route=p;
+    if(quiet===true&&['story','brief'].includes(route.name)&&$('article')&&(drawn===loaded||scrollY>40))return;   /* leave an open story alone */
+    if(quiet===true&&route.name==='markets'&&V.tab==='movers'&&!V.mq&&$('#mlist .tv'))return headOnly();
     const f=document.activeElement;if(f?.matches?.('#app input')&&f.id!=='q'&&f.id!=='mq')return;   /* never wipe a form being filled in */
     if(f?.id==='q'){$('#list').innerHTML=newsList();return}if(f?.id==='mq'){if(loaded){$('#mlist').innerHTML=marketBody();widgets()}return}
     if($('#aiout')?.textContent||$('#aihint')?.textContent.startsWith('Reading'))return}
-  const cx=[...document.querySelectorAll('.chips')].map(c=>c.scrollLeft);
+  drawn=loaded;const cx=[...document.querySelectorAll('.chips')].map(c=>c.scrollLeft);
   /* Moving a widget makes it reload, so one that is still wanted stays where it is. */
   const t=document.createElement('template');t.innerHTML=PAGE[route.name](route.arg);
   const now=t.content.querySelector('[data-tv]'),had=now&&now.parentNode===t.content&&document.getElementById(now.id);
   if(had&&had.parentNode===app){[...app.childNodes].forEach(n=>n!==had&&n.remove());let side=0;for(const n of[...t.content.childNodes])if(n===now)side=1;else side?app.append(n):app.insertBefore(n,had)}
   else app.replaceChildren(t.content);
   app.classList.toggle('enter',!quiet);widgets();
+  const fb0=$('#full');if(fb0){const n=byId(fb0.dataset.id)||brief().find(x=>x.id===fb0.dataset.id);if(n){paintFull(fb0,n);getFull(n)}}
   if(quiet)document.querySelectorAll('.chips').forEach((c,i)=>c.scrollLeft=cx[i]||0);
   const cur=['today','news','markets','me'].includes(route.name)?route.name:route.name==='stock'?'markets':route.name==='story'?'news':['signin','prices'].includes(route.name)?'me':'today';
   $('#dock').innerHTML=route.name==='brief'&&(V.at??0)<brief().length?`<button data-act="prev">${ic('back')}Back</button><button class="go" data-act="nextstory">${V.at>=brief().length-1?'Finish':'Next story'}${ic('next')}</button>`
@@ -501,19 +536,19 @@ let tt;function toast(m){clearTimeout(tt);const t=$('#toast');t.textContent=m;t.
 const flip=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
 const ACT={
   back(v,b,e){if(history.length>1&&pos[old]!==undefined&&moved){e.preventDefault();history.back()}},
-  cat(v){V.cat=v;render(true)},tab(v){V.tab=v;render(true)},idx(v){V.idx=v;V.more=40;render(true)},sec(v){V.sec=v;V.more=40;render(true)},sort(v){V.sort=v;V.more=40;render(true)},mv(v){V.mv=v;render(true)},range(v){V.range=v;render(true)},more(){V.more+=60;render(true)},
-  theme(v){st.theme=v;save();look();render(true)},size(v){st.size=v;save();look();render(true)},
-  follow(v){const f=flip(st.follow,v);if(!f.length)return toast('Keep at least one topic.');st.follow=Object.keys(CATS).filter(c=>f.includes(c));st.brief={};V.cat='all';save();render(true)},
-  unmute(v){st.mute=st.mute.filter(m=>m!==v);st.brief={};save();render(true)},
-  savestory(){const n=byId(route.arg);if(st.saved[n.id]){delete st.saved[n.id];toast('Removed from saved')}else{st.saved[n.id]={...n,savedAt:Date.now()};toast('Saved')}save();render(true)},
-  watch(){const id=route.arg,on=st.watch.includes(id);st.watch=flip(st.watch,id);save();toast(on?`${sym(id)} removed`:`${sym(id)} added to your watchlist`);render(true)},
-  ackalert(v){st.alert[v].ack=1;save();render(true)},
+  cat(v){V.cat=v;render('act')},tab(v){V.tab=v;render('act')},idx(v){V.idx=v;V.more=40;render('act')},sec(v){V.sec=v;V.more=40;render('act')},sort(v){V.sort=v;V.more=40;render('act')},mv(v){V.mv=v;render('act')},range(v){V.range=v;render('act')},more(){V.more+=60;render('act')},
+  theme(v){st.theme=v;save();look();render('act')},size(v){st.size=v;save();look();render('act')},
+  follow(v){const f=flip(st.follow,v);if(!f.length)return toast('Keep at least one topic.');st.follow=Object.keys(CATS).filter(c=>f.includes(c));st.brief={};V.cat='all';save();render('act')},
+  unmute(v){st.mute=st.mute.filter(m=>m!==v);st.brief={};save();render('act')},
+  savestory(){const n=byId(route.arg);if(st.saved[n.id]){delete st.saved[n.id];toast('Removed from saved')}else{st.saved[n.id]={...n,savedAt:Date.now()};toast('Saved')}keepFull();save();headOnly()},
+  watch(){const id=route.arg,on=st.watch.includes(id);st.watch=flip(st.watch,id);save();toast(on?`${sym(id)} removed`:`${sym(id)} added to your watchlist`);render('act')},
+  ackalert(v){st.alert[v].ack=1;save();render('act')},
   nextstory(){V.at=(V.at??0)+1;st.brief.done=Math.max(st.brief.done||0,V.at);ctl?.abort();save();render();scrollTo(0,0)},
   prev(){if(!V.at)return location.hash='today';V.at--;ctl?.abort();render();scrollTo(0,0)},again(){V.at=0;render();scrollTo(0,0)},
   dropkey(){st.key='';persist();toast('Key removed');location.hash='me'},
-  reload:()=>run('reload',async()=>{await load();toast(failed?'Could not refresh. Check your connection.':'Up to date')}),
+  reload:()=>run('reload',async()=>{const was=M.news;const ok=await load();if(route.name==='stock'&&route.arg)await finn([route.arg],true);toast(!ok?'Could not refresh. Check your connection.':M.news!==was?'New stories are in':SITE&&M.news?`Up to date. Stories from ${hm(M.news)}`:'Up to date')}),
   getnews:getNews,getquotes:()=>run('getquotes',()=>quotes([...new Set(['^GSPC','^IXIC','^DJI','BTC-USD','ETH-USD',...st.watch,...Object.keys(st.hold)])].filter(i=>INST.has(i)).slice(0,24))),
-  getone(){const id=route.arg;run('getone',()=>quotes([id]))},
+  getone(){const id=route.arg;return run('getone',()=>quotes([id]))},
   talk(){talk(byId(route.arg))},
   explain(v,b){const n=byId(v);ask(`Give background on this news story for a busy reader, in under 170 words. Three short paragraphs, each starting with its label and a colon: "What led to this", "Why it matters", "What to watch".\nHeadline: ${n.t}\nSummary: ${n.s}\nPublisher: ${n.src}, ${n.d}\nToday: ${new Date().toDateString()}\n${STYLE}`,b)},
   askstock(v,b){const q=Q(route.arg);ask(`In under 150 words, tell a beginner investor what has been happening with ${q.n} (${sym(route.arg)}) in the past two weeks, and what is coming up next, such as earnings. Two or three short paragraphs. Do not give advice, a price target or a buy or sell view.\nToday: ${new Date().toDateString()}\n${STYLE}`,b)}
@@ -525,12 +560,12 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.datas
   if(f==='auth')return submitAuth();
   if(f==='key'){const k=$('#fk').value.trim();if(!/^[A-Za-z0-9_-]{16,80}$/.test(k))return toast('That does not look like a Finnhub key.');const was=st.key;st.key=k;document.activeElement.blur();
     return finn(['AAPL'],true).then(n=>{if(keyBad){st.key=was;return toast('Finnhub did not accept that key.')}persist();toast(n?'Current prices are on':'Key saved. Finnhub did not answer yet.');finn(mineIds(),true);location.hash='markets'})}
-  if(f==='mute'){const w=$('#mw').value.trim();if(!w)return $('#mw').focus();if(!st.mute.includes(w))st.mute.push(w);st.brief={};document.activeElement.blur();save();return render(true)}
+  if(f==='mute'){const w=$('#mw').value.trim();if(!w)return $('#mw').focus();if(!st.mute.includes(w))st.mute.push(w);st.brief={};document.activeElement.blur();save();return render('act')}
   const[a,b]=f==='hold'?[num('#hn'),num('#hc')]:[num('#ah'),num('#al')];
   if(Number.isNaN(a)||Number.isNaN(b))return toast('Enter a number above zero.');
   if(f==='hold'){if(a){st.hold[id]={n:a,...(b?{c:b}:{})};if(!st.watch.includes(id))st.watch.push(id)}else delete st.hold[id];toast(a?'Shares saved':'Shares removed')}
   else{if(a||b)st.alert[id]={...(a?{hi:a}:{}),...(b?{lo:b}:{})};else delete st.alert[id];toast(a||b?'Alert saved':'Alert removed')}
-  document.activeElement.blur();save();render(true)});
+  document.activeElement.blur();save();render('act')});
 addEventListener('hashchange',()=>{moved++;if(location.hash==='#me')cloud();go()});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',look);
 let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;draw()}});
@@ -582,6 +617,22 @@ Object.assign(ACT,{
   authform(v){email=$('#am').value.trim();form=v;render()},retryauth(){cloud()},
   signout(){authRun(async()=>{await sync();await fb.signOut(session)},'Signed out')}});
 addEventListener('online',()=>{if(user)sync();else if(st.signedIn||route.name==='me')cloud()});
+
+/* ---------- pull down to refresh ---------- */
+{const el=$('#pull');el.innerHTML=ic('sync');let y0=0,x0=0,d=0,on=false,live=false;
+const move=e=>{const t=e.touches[0],dy=t.clientY-y0,dx=t.clientX-x0;
+  if(!on){if(dy<8&&Math.abs(dx)<8)return;if(dy<=0||Math.abs(dx)>dy||scrollY>0)return stop();on=true;el.classList.remove('ease')}
+  if(e.cancelable)e.preventDefault();d=Math.min(110,Math.max(0,dy-8)*.5);el.style.transform=`translateY(${d-46}px) rotate(${d*3}deg)`;el.style.opacity=Math.min(1,d/40);el.classList.toggle('ready',d>=62)};
+const stop=()=>{removeEventListener('touchmove',move);live=false};
+const rest=()=>{el.classList.add('ease');el.classList.remove('ready','go');el.style.transform='';el.style.opacity=''};
+const end=async()=>{if(!live)return;stop();if(!on)return;on=false;const go=d>=62;d=0;if(!go)return rest();
+  el.classList.add('ease','go');el.style.transform='translateY(18px)';el.style.opacity=1;navigator.vibrate?.(8);
+  try{await refreshAll()}finally{rest()}};
+addEventListener('touchstart',e=>{if(live||on||e.touches.length>1||scrollY>0||el.classList.contains('go')||!['today','news','markets','stock'].includes(route.name)||e.target.closest('input,.chart'))return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;live=true;addEventListener('touchmove',move,{passive:false})},{passive:true});
+addEventListener('touchend',end);addEventListener('touchcancel',()=>{if(live){stop();on=false;d=0;rest()}})}
+function refreshAll(){
+  if(!SITE&&ai)return route.name==='stock'?ACT.getone():route.name==='markets'?ACT.getquotes():getNews();
+  return ACT.reload()}
 
 /* ---------- start ---------- */
 const start=d=>{if(d?.V)Object.assign(V,d.V);look();go();load();if(st.signedIn||['me','signin'].includes(route.name))cloud()};
