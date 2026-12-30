@@ -3,6 +3,7 @@ Minimalist news and stock tracker app by vLin: https://victor-v-lin.github.io/Br
 
 - `index.html` is the whole app. `sw.js` makes it work offline.
 - `scripts/update.py` collects headlines (RSS) and coin charts (Coinbase). `.github/workflows/update.yml` runs it up to three times an hour, when GitHub has room and saves the result to the `data` branch, which the app reads. `data/` in `main` is the starting copy.
+- Each update starts the next one after the wait timer on the `timer` environment (Settings > Environments). To change how often stories update, change that timer (10 minutes or more). To stop, disable the workflow under Actions.
 - Current coin prices come from Coinbase in the browser. Current stock and fund prices come from Finnhub, using their own free key, which stays in their browser.
 - `data/stocks.json` and `data/history.json` are a saved copy from December 29, 2026 (smaller companies December 16): company names, sectors, index membership and past prices.
 - `scripts/signals.py` works out the buy signal checklist from FRED data and tests it on past days. `data/forecasts.json` holds published forecasts and is updated by hand.

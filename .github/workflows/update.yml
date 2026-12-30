@@ -1,7 +1,8 @@
 name: Update news
 on:
   schedule:
-    - cron: '3,23,43 * * * *'
+    # Backup only. GitHub can run this hours late, so the "next" job below does the real timing.
+    - cron: '17 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -9,12 +10,14 @@ on:
 permissions:
   contents: write
   actions: write
-concurrency:
-  group: update
 jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: update
+    outputs:
+      done: ${{ steps.clock.outputs.done }}
     steps:
       - uses: actions/checkout@v4
       # Start from the last good data, or from the copy in main the first time.
@@ -38,3 +41,31 @@ jobs:
         run: gh workflow enable update.yml -R "${{ github.repository }}" || true
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Note the time
+        id: clock
+        if: always()
+        run: echo "done=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+  # Starts the next update. The "timer" environment (Settings > Environments) has a 30-minute wait timer, and
+  # waiting there uses no computer time. A newer run replaces any that is still waiting, so there is only one line.
+  next:
+    needs: update
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: timer
+    concurrency:
+      group: next
+      cancel-in-progress: true
+    steps:
+      - name: Start the next update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DONE: ${{ needs.update.outputs.done }}
+        run: |
+          waited=$(( $(date +%s) - ${DONE:-$(date +%s)} ))
+          if [ "$waited" -lt 600 ]; then
+            echo "::notice::The timer environment has no wait timer yet, so the next update was not started."
+            exit 0
+          fi
+          gh workflow run update.yml -R "${{ github.repository }}" --ref main
