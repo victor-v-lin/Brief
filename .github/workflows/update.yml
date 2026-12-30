@@ -22,6 +22,7 @@ jobs:
         run: |
           mkdir out && cp data/*.json out/
           if git fetch -q --depth 1 origin data; then git archive FETCH_HEAD | tar -x -C out; fi
+          cp data/forecasts.json out/  # kept by hand in main
       - name: Refresh
         run: python3 scripts/update.py out
       # One commit, replaced each time, so the repo never grows.

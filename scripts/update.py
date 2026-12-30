@@ -10,6 +10,8 @@ from html.parser import HTMLParser
 import urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
+import signals
+
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'data'
 UTC = D.timezone.utc
 BASE = D.date(2025, 12, 1)  # Day 0 in every price history. The page uses the same date.
@@ -317,7 +319,7 @@ def main():
     now = D.datetime.now(UTC)
     stamp = now.strftime('%Y-%m-%dT%H:%M:%SZ')
     meta, bad = load('meta.json', {}), []
-    for name, fn in (('news', news), ('crypto', coins)):
+    for name, fn in (('news', news), ('crypto', coins), ('signals', lambda _: signals.run(get, load, write))):
         try:
             fn(now)
             meta[name] = stamp
@@ -326,7 +328,7 @@ def main():
             traceback.print_exc()
     write('meta.json', meta)
     print('meta', meta, 'failed:', bad or 'none')
-    if len(bad) == 2:
+    if len(bad) >= 2:
         sys.exit(1)
 
 
