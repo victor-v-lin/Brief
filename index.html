@@ -121,6 +121,10 @@ input::placeholder{color:var(--muted);opacity:1}
 .hero span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 #pull{position:fixed;z-index:25;left:50%;top:env(safe-area-inset-top);width:44px;height:44px;margin-left:-22px;border-radius:50%;background:var(--card);color:var(--main);box-shadow:var(--shadow);display:grid;place-items:center;transform:translateY(-60px);opacity:0;pointer-events:none}
 #pull.ease{transition:transform .22s,opacity .22s}#pull.ready{background:var(--main);color:var(--on)}#pull.go svg{animation:spin .8s linear infinite}
+.dots{display:inline-flex;gap:4px;flex:none}.dots i{width:8px;height:8px;border-radius:50%;background:currentColor}.dots i.flat{background:none;border:1.5px solid currentColor}
+.odds{display:grid;grid-template-columns:112px 1fr 44px;gap:10px;align-items:center;min-height:36px;font-size:.92em}.odds .t{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.odds i{display:block;height:100%;background:var(--main);border-radius:99px}.odds b{text-align:right}
+.check{display:flex;gap:12px;align-items:center;padding:12px 0}.check+.check{border-top:1px solid var(--line)}.check>span:nth-child(2){flex:1;min-width:0}.check b,.check .sub{display:block}.check .sub{font-size:.85em}.check em{font-style:normal;font-weight:600;font-size:.85em}
+.view{display:flex;gap:12px;align-items:center;min-height:44px;text-decoration:none;color:inherit;font-variant-numeric:tabular-nums}.view+.view{border-top:1px solid var(--line)}.view span{flex:1;min-width:0}.view b{font-weight:600}.view em{font-style:normal;font-weight:600;width:52px;text-align:right}
 .appicon{width:46px;height:46px;border-radius:14px;flex:none}
 .google{background:var(--card);box-shadow:var(--shadow)}.google svg{width:20px;height:20px;flex:none}
 .dock{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);width:min(calc(100% - 24px),440px);display:flex;align-items:center;gap:4px;padding:7px;border-radius:34px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid var(--line);box-shadow:var(--shadow);font-size:16px}
@@ -200,6 +204,7 @@ async function load(){
   /* A price fetched just now is newer than the saved copy, so it stays. */
   const put=x=>{const o=INST.get(x.id);if(o?.fin||o?.live){const{p,c,at,fin,live}=o;Object.assign(x,{p,c,at,fin,live})}INST.set(x.id,x);return x.id};
   let ok=true;
+  const sig=getJ('signals.json','signals').then(x=>{SIG=x;render(true)}).catch(()=>{});
   const news=getJ('news.json','news').then(n=>{NEWS=n;render(true)}).catch(()=>{ok=false;failed=!NEWS.length;render(true)});
   try{
     const[a,s]=await Promise.all([getJ('assets.json','crypto'),getJ('stocks.json','at')]);
@@ -207,8 +212,8 @@ async function load(){
     loaded=true;failed=false;gotAt=Date.now();render(true);if(SITE){coins();finn(mineIds(),true);if(route.name==='stock')finn([route.arg],true)}
     if(HIST.size<200||histAt!==M.history){for(const[id,h]of await getJ('history.json','history'))if(INST.get(id)?.k==='stock')HIST.set(id,h);histAt=M.history;render(true)}
   }catch{ok=false;failed=!loaded;render(true)}
-  await news;return ok}
-let histAt='';
+  await Promise.all([news,sig]);return ok}
+let histAt='',SIG=null;
 /* With a personal Finnhub key, prices for this person's own list come straight to their browser. The key never leaves it for anywhere else. */
 let quotedAt=0,keyBad=false;
 async function finn(ids,force){
@@ -304,6 +309,16 @@ const busy={};
 const V={cat:'all',q:'',mq:'',tab:'watch',idx:'sp',sort:'size',mv:'1D',range:'3M',sec:'',more:40};
 const wait='<div class="empty">Loading prices…</div>',broke='<div class="empty"><b>Prices did not load</b>Check your connection, then reopen Brief.</div>';
 
+/* ---------- buy signal ---------- */
+const SIGOF={SPY:'sp',VOO:'sp',VTI:'sp','^GSPC':'sp',QQQ:'ndx'},SIGN={sp:'VOO and VTI',ndx:'QQQ'};
+const CHECK={trend:'Long-term trend',cross:'Medium-term trend',year:'Past 12 months',rsi:'Recent speed',vix:'Market fear',curve:'Recession gauge',nfci:'Borrowing conditions'};
+const tone=x=>x==='Favorable'?'up':x==='Unfavorable'?'down':'flat',sg=n=>(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(0)+'%';
+const dots=x=>`<span class="dots" aria-hidden="true">${[...x.checks].sort((a,b)=>b.m-a.m).map(c=>`<i class="${c.m>0?'up':c.m<0?'down':'flat'}"></i>`).join('')}</span>`;
+const sigRow=k=>{const x=SIG?.[k];return x?`<a class="row" href="#signal-${k}"><span class="grow"><b>${SIGN[k]}</b><span class="sub">${x.good} good signs, ${x.warn} warning${x.warn===1?'':'s'} of 7</span></span>${dots(x)}<b class="${tone(x.reading)}">${esc(x.reading)}</b></a>`:''};
+/* Says plainly whether days with this reading went on to do better than any other day. */
+function verdict(x){const s=x.same,a=x.all;if(!s)return'Too few past days had this reading to judge it.';
+  const d=s.mid-a.mid,u=s.up-a.up;return d>=2&&u>=0?'Days with this reading have done a little better than usual. That is a pattern from the past, not a promise.':d<=-1||u<=-2?'So far, this reading has not helped. Buying on any random day did as well or better.':'This reading has made almost no difference compared with buying on any day.'}
+
 /* ---------- pages ---------- */
 const PAGE={
 today(){
@@ -313,6 +328,7 @@ today(){
   +(b.length?`<a class="hero" href="#brief"><small>${done>=b.length?'DAILY BRIEF · DONE':`DAILY BRIEF · ${done+1} OF ${b.length}`}</small><strong>${done>=b.length?'You’re caught up':esc(n.t)}</strong><span>${done>=b.length?'That was today’s brief. Tap to read it again.':esc(n.s)}</span><div class="bar"><i style="width:${100*done/b.length}%"></i></div></a>`:!NEWS.length&&!failed?'<div class="card empty">Loading your brief…</div>':`<div class="card empty"><b>${failed?'Stories did not load':'Nothing to show yet'}</b>${failed?'Check your connection, then reopen Brief.':'Follow more topics under Me.'}</div>`)
   +`<h2>Markets</h2>`+(loaded?`<div class="tiles">${TOP.map(tile).join('')}</div>`:failed?broke:wait)
   +(loaded&&st.watch.length?`<div class="two"><h2>Watchlist</h2><a class="link" href="#markets">See all</a></div>${st.watch.filter(i=>i[0]!=='^').slice(0,4).map(i=>instRow(i)).join('')}`:'')
+  +(SIG?`<div class="two"><h2>Buy signal</h2><a class="link" href="#signal-sp">How it works</a></div>${sigRow('sp')}${sigRow('ndx')}`:'')
   +`<div class="two"><h2>More stories</h2><a class="link" href="#news">See all</a></div>`+mine().filter(s=>!b.some(x=>x.u===s.u)).slice(0,6).map(storyRow).join('')
   +`<p class="fine">${st.newsAt?`Updated from the web ${ago(new Date(st.newsAt).toISOString())}.`:M.news?`Stories updated ${hm(M.news)}.`:''} Summaries are short. Open the source for the full report.</p>`},
 brief(){
@@ -341,6 +357,7 @@ stock(id){
   <div class="card"><div class="price">${money(q.p,q.k)}</div><p id="cap" class="${cls(q.c)}" style="font-weight:600">${pct(q.c)} <span class="sub">${q.k==='crypto'?'24 hours':'on the day'}</span></p>
   ${s.length>1?`<svg id="chart" class="chart ${cls(c)}" role="img" aria-label="${esc(sym(id))} price over ${V.range}, ${pct(c)}"></svg><p class="sub mb" id="scrub">${V.range}: <b class="${cls(c)}">${pct(c)}</b></p>${seg('range',V.range,Object.keys(RANGE).map(r=>[r,r]))}`:`<p class="sub mt">${HIST.size<100?'Loading the chart…':'No price history for this one.'}</p>`}
   <p class="fine" style="margin:12px 0 0">${esc(asOf(q))}${SITE&&!st.key&&q.k!=='crypto'?' · <a href="#prices">Get current prices</a>':''}</p></div>
+  ${SIG&&SIGOF[id]?`<h2>Buy signal</h2>${sigRow(SIGOF[id])}`:''}
   <h2>Key facts</h2><div class="card" style="padding:8px 20px"><div class="stats">${rows.map(r=>`<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div></div>
   ${ai?`<h2>What’s going on</h2><div class="card"><p class="sub" id="aihint">A short read on recent news, with sources.</p><div class="ai" id="aiout"></div><div class="src" id="aisrc"></div><button class="btn wide mt" data-act="askstock">Catch me up on ${esc(sym(id))}</button></div>`:''}
   ${q.k==='index'?'':`<h2>Your shares</h2><form class="card" data-form="hold">${h.n?`<div class="two mb"><span><b style="font-size:1.3em">${money(h.n*q.p)}</b>${q.k!=='crypto'&&q.at<tradeDay()&&!q.web?` <span class="sub">at ${md(q.at)} price</span>`:''}</span>${h.c?`<b class="${cls(q.p-h.c)}">${money(h.n*(q.p-h.c))} (${pct(100*(q.p/h.c-1))})</b>`:''}</div>`:''}<div class="fields"><label class="field">${q.k==='crypto'?'Amount':'Shares'}<input id="hn" inputmode="decimal" placeholder="0" value="${h.n??''}"></label><label class="field">Average cost<input id="hc" inputmode="decimal" placeholder="$" value="${h.c??''}"></label></div><button class="btn wide mt">Save</button></form>`}
@@ -356,6 +373,19 @@ me(){
   <h2>Settings</h2><div class="card"><div class="setting"><span>Appearance</span>${seg('theme',st.theme,[['auto','Auto'],['light','Light'],['dark','Dark']])}</div><div class="setting"><span>Text size</span>${seg('size',st.size,[['normal','Normal'],['large','Large']])}</div>${SITE?`<div class="setting"><span>Current prices</span><a class="link" href="#prices">${!st.key?'Turn on':keyBad?'Check key':'On'}</a></div>`:''}</div>
   <h2>More from vLin</h2>${VLIN_APPS.map(a=>`<a class="row" href="${a.url}" target="_blank" rel="noopener">${appIcon(a)}<span class="grow"><b>${a.name}</b><span class="sub">${a.about}</span></span>${ic('next')}</a>`).join('')}
   <p class="fine">${SITE?`Coins: Coinbase. Stocks and funds: Finnhub, once you turn on current prices. Charts, facts and prices with a date on them are a saved copy from ${md(M.stocks)}${M.rest<M.stocks?` (smaller companies ${md(M.rest)})`:''}.`:`Prices: Nasdaq, Yahoo Finance and Coinbase. The largest companies, funds and indexes are ${md(M.stocks)} closes. Other stocks are ${md(M.rest)}.`} Index membership can lag recent changes. For information only, not investment advice.</p><p class="fine">Brief by vLin · © 2026</p>`},
+signal(k){
+  k=SIGN[k]?k:'sp';const x=SIG?.[k];if(!x)return head('Buy signal',loaded?'Not available right now':'Loading…',backTo('markets','Back'));
+  const v=x.views,mx=v?Math.max(...v.list.map(o=>Math.abs(o.g)),1):1,bar=(l,o)=>`<div class="odds"><span>${l}</span><span class="t"><i style="width:${o.up}%"></i></span><b>${o.up}%</b></div>`;
+  return`<header class="head"><div>${backTo('markets','Back')}</div></header><h1>Buy signal</h1><p class="sub mb">A checklist of market conditions, not advice</p>
+  ${seg('sigtab',k,[['sp','VOO and VTI'],['ndx','QQQ']])}
+  <div class="card mt"><p class="sub">Today’s reading</p><div class="price ${tone(x.reading)}" style="font-size:2.1em">${esc(x.reading)}</div><p class="mt">${dots(x)}</p><p class="sub mt">${x.good} good signs, ${x.warn} warning${x.warn===1?'':'s'}, ${7-x.good-x.warn} neutral. ${x.high<-.5?`${Math.abs(x.high)}% below its 12-month high.`:'At or near its 12-month high.'}</p><p class="fine" style="margin:10px 0 0">Based on the ${md(x.day)} close</p></div>
+  <h2>Has it worked?</h2><div class="card"><p>${verdict(x)}</p><p class="sub mt">Share of days when the index was higher one year later, since ${esc(x.since)}:</p>${x.same?bar(`${esc(x.reading)} days`,x.same):''}${bar('Any day',x.all)}</div>
+  <h2>The 7 checks</h2><div class="card" style="padding:6px 20px">${x.checks.map(c=>`<div class="check"><span class="${c.m>0?'up':c.m<0?'down':'flat'}">${c.m?ic(c.m>0?'check':'x'):'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>'}</span><span><b>${CHECK[c.k]||''}</b><span class="sub">${esc(c.t)}</span></span><em class="${c.m>0?'up':c.m<0?'down':'flat'}">${c.m>0?'Good':c.m<0?'Warning':'Neutral'}</em></div>`).join('')}</div>
+  <h2>One year from now, going by history</h2><div class="card">${(o=>`<div class="price" style="font-size:1.7em">${sg(o.lo)} to ${sg(o.hi)}</div><p class="sub mt">After ${x.same?`past “${esc(x.reading)}” days`:'past days'}, 8 in 10 one-year results fell in this range. The middle result was ${sg(o.mid)}. The other 2 in 10 were worse or better than this.</p>`)(x.same||x.all)}</div>
+  ${v?`<h2>What forecasters say</h2><div class="card">${v.avg?`<p>The average of ${v.avg.n} published forecasts has the S&P 500 ending 2027 <b class="${cls(v.avg.g)}">${sg(v.avg.g)}</b> from here. They disagree widely.</p>`:'<p>Banks rarely publish a target for the Nasdaq-100, the index QQQ follows. This is the one we found.</p>'}
+  <div class="mt">${v.list.map(o=>`<a class="view" href="${esc(o.u)}" target="_blank" rel="noopener"><span>${esc(o.by)}</span><b>${o.v.toLocaleString()}</b><em class="${cls(o.g)}">${sg(o.g)}</em></a>`).join('')}</div>
+  <p class="fine" style="margin:12px 0 0">${v.avg?`Average from <a href="${esc(v.avg.u)}" target="_blank" rel="noopener">investingLive</a>. VTI has no targets of its own, but it moves closely with the S&P 500. `:''}Collected ${md(v.as)}. Tap one for its source. Yearly targets are often wrong.</p></div>`:''}
+  <p class="fine">Prices, VIX, Treasury yields and financial conditions come from FRED, the St. Louis Fed’s database (Cboe, S&P, Nasdaq, US Treasury, Chicago Fed). The history covers ${k==='sp'?'only about ten years, most of them good ones':'several decades'}, leaves out dividends, and uses overlapping years, so treat it as a rough guide.</p><p class="fine">This is general information. It does not know your goals, savings or timeline, and it cannot tell you what to buy or when.</p>`},
 prices(){return head('Current prices','For stocks, funds and alerts',backTo('me','Back'))+`<div class="card"><p>Coin prices are already current. For stocks and funds, add a free key from Finnhub, a market data service.</p><p class="mt"><a href="https://finnhub.io/register" target="_blank" rel="noopener">Get a free key at finnhub.io</a>, copy the API key from your dashboard, then paste it here.</p>
   <form data-form="key" class="mt"><label class="field" style="display:block">Finnhub API key<input id="fk" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${st.key?'Saved. Paste a new one to replace it':''}"></label><button class="btn main wide mt">Save key</button></form>${st.key?'<button class="btn wide mt" data-act="dropkey">Remove key</button>':''}<p class="fine" style="margin:14px 0 0">The key stays in this browser. It is sent only to Finnhub, and it does not sync to your account, so add it on each device.</p></div>`},
 signin(){
@@ -498,14 +528,14 @@ function talk(n){if(talking){hush();return headOnly()}
 
 /* ---------- routing ---------- */
 let drawn=false,route={name:'today',arg:''},lastTab='today';const pos={};
-function parse(){const h=location.hash.slice(1),i=h.indexOf('-');if(i>0){const k=h.slice(0,i),a=h.slice(i+1);if(k==='story')return{name:k,arg:a};if(k==='stock')return{name:k,arg:ORDER.find(x=>slug(x)===a)||''}}return{name:['today','news','markets','me','brief','signin','prices'].includes(h)?h:'today',arg:''}}
+function parse(){const h=location.hash.slice(1),i=h.indexOf('-');if(i>0){const k=h.slice(0,i),a=h.slice(i+1);if(k==='story'||k==='signal')return{name:k,arg:a};if(k==='stock')return{name:k,arg:ORDER.find(x=>slug(x)===a)||''}}return{name:['today','news','markets','me','brief','signin','prices'].includes(h)?h:'today',arg:''}}
 let old='';
 function go(){hush();ctl?.abort();pos[old]=scrollY;const was=old;old=location.hash;route=parse();
   if(route.name==='brief'&&was!==old){brief();V.at=st.brief.done>=5?0:st.brief.done||0}
   if(route.name==='story'&&byId(route.arg)&&!st.read[route.arg]){st.read[route.arg]=Date.now();const k=Object.keys(st.read);if(k.length>300)k.slice(0,100).forEach(x=>delete st.read[x]);save()}
   if(['today','news','markets','me'].includes(route.name))lastTab=route.name;
   if(route.name==='stock'&&route.arg)finn([route.arg],true);if(['today','markets'].includes(route.name))finn(mineIds());
-  render();scrollTo(0,['story','stock','brief','signin','prices'].includes(route.name)?0:pos[old]||0)}
+  render();scrollTo(0,['story','stock','brief','signin','prices','signal'].includes(route.name)?0:pos[old]||0)}
 function render(quiet){
   if(quiet){const p=parse();if(p.arg!==route.arg)route=p;
     if(quiet===true&&['story','brief'].includes(route.name)&&$('article')&&(drawn===loaded||scrollY>40))return;   /* leave an open story alone */
@@ -517,7 +547,7 @@ function render(quiet){
   app.classList.toggle('enter',!quiet);
   const fb0=$('#full');if(fb0){const n=byId(fb0.dataset.id)||brief().find(x=>x.id===fb0.dataset.id);if(n){paintFull(fb0,n);getFull(n)}}
   if(quiet)document.querySelectorAll('.chips').forEach((c,i)=>c.scrollLeft=cx[i]||0);
-  const cur=['today','news','markets','me'].includes(route.name)?route.name:route.name==='stock'?'markets':route.name==='story'?'news':['signin','prices'].includes(route.name)?'me':'today';
+  const cur=['today','news','markets','me'].includes(route.name)?route.name:['stock','signal'].includes(route.name)?'markets':route.name==='story'?'news':['signin','prices'].includes(route.name)?'me':'today';
   $('#dock').innerHTML=route.name==='brief'&&(V.at??0)<brief().length?`<button data-act="prev">${ic('back')}Back</button><button class="go" data-act="nextstory">${V.at>=brief().length-1?'Finish':'Next story'}${ic('next')}</button>`
    :[['today','home','Today'],['news','news','News'],['markets','chart','Markets'],['me','user','Me']].map(([k,i,l])=>`<a href="#${k}"${k===cur?' aria-current="page"':''}>${ic(i)}${l}</a>`).join('');
   draw()}
@@ -526,6 +556,7 @@ let tt;function toast(m){clearTimeout(tt);const t=$('#toast');t.textContent=m;t.
 const flip=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
 const ACT={
   back(v,b,e){if(history.length>1&&pos[old]!==undefined&&moved){e.preventDefault();history.back()}},
+  sigtab(v){history.replaceState(null,'','#signal-'+v);old=location.hash;route=parse();render('act')},
   cat(v){V.cat=v;render('act')},tab(v){V.tab=v;render('act')},idx(v){V.idx=v;V.more=40;render('act')},sec(v){V.sec=v;V.more=40;render('act')},sort(v){V.sort=v;V.more=40;render('act')},mv(v){V.mv=v;render('act')},range(v){V.range=v;render('act')},more(){V.more+=60;render('act')},
   theme(v){st.theme=v;save();look();render('act')},size(v){st.size=v;save();look();render('act')},
   follow(v){const f=flip(st.follow,v);if(!f.length)return toast('Keep at least one topic.');st.follow=Object.keys(CATS).filter(c=>f.includes(c));st.brief={};V.cat='all';save();render('act')},
