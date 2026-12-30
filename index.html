@@ -116,6 +116,7 @@ input::placeholder{color:var(--muted);opacity:1}
 .src{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:.88em}.src a{min-height:36px;display:inline-flex;align-items:center}
 .alert{background:var(--gold-soft);color:var(--gold);border-radius:20px;padding:14px 16px;display:flex;gap:12px;align-items:center;font-weight:600;margin-bottom:12px}
 .alert span{flex:1}
+.tv{padding:14px;overflow:hidden}.tv iframe{max-width:100%}
 .appicon{width:46px;height:46px;border-radius:14px;flex:none}
 .google{background:var(--card);box-shadow:var(--shadow)}.google svg{width:20px;height:20px;flex:none}
 .dock{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);width:min(calc(100% - 24px),440px);display:flex;align-items:center;gap:4px;padding:7px;border-radius:34px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid var(--line);box-shadow:var(--shadow);font-size:16px}
@@ -144,10 +145,10 @@ const CATS={us:'US',world:'World',business:'Business',tech:'Tech',science:'Scien
 const SECT=['Technology','Communication','Consumer','Staples','Health care','Financials','Industrials','Energy','Materials','Utilities','Real estate','Other'];
 const DAY=864e5,BASE=Date.UTC(2025,11,1);
 const KEY='brief.v1';
-let st={theme:'auto',size:'normal',follow:Object.keys(CATS),mute:[],saved:{},read:{},watch:['^GSPC','VOO','QQQ','AAPL','NVDA','BTC-USD','ETH-USD'],hold:{},alert:{},brief:{},news:[],newsAt:0,q:{},qAt:0,u:0,base:0,owner:'',signedIn:false};
+let st={theme:'auto',size:'normal',follow:Object.keys(CATS),mute:[],saved:{},read:{},watch:['^GSPC','VOO','QQQ','AAPL','NVDA','BTC-USD','ETH-USD'],hold:{},alert:{},brief:{},news:[],newsAt:0,q:{},qAt:0,u:0,base:0,owner:'',signedIn:false,key:''};
 const DEFAULT=structuredClone(st);
 try{st={...st,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
-const LOCAL=['news','newsAt','q','qAt','theme','size','base','owner','signedIn'];   /* kept on this device, never synced */
+const LOCAL=['news','newsAt','q','qAt','theme','size','base','owner','signedIn','key'];   /* kept on this device, never synced */
 /* One private record per account. store.get() gives {u,json} or null; store.set() replaces it. */
 let store=null,pushT=0,syncing=false,again=false,synced='';
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
@@ -191,14 +192,24 @@ async function load(){
   const getJ=(f,k)=>one(dir+f+(dir===LIVE?'?v='+encodeURIComponent(M[k]||'1'):'')).catch(e=>{if(dir===LIVE&&!loaded)return one('data/'+f);throw e});
   getJ('news.json','news').then(n=>{NEWS=n;render(true)}).catch(()=>{failed=!NEWS.length;render(true)});
   try{
-    const[a,s]=await Promise.all([getJ('assets.json','at'),getJ('stocks.json','at')]);ORDER=[];
+    const[a,s]=await Promise.all([getJ('assets.json','crypto'),getJ('stocks.json','at')]);ORDER=[];
     for(const[id,n,k,p,c,h]of a){INST.set(id,{id,n,k,p,c,at:k==='crypto'||id==='^VIX'?M.crypto.slice(0,10):M.assets});HIST.set(id,h);ORDER.push(id)}
     for(const[id,n,p,c,m,v,x,f]of s){INST.set(id,{id,n,k:'stock',p,c,m,v,x,f,at:f&8?M.stocks:M.rest});ORDER.push(id)}
-    loaded=true;failed=false;gotAt=Date.now();render(true);if(SITE)coins();
+    loaded=true;failed=false;gotAt=Date.now();render(true);if(SITE){coins();finn(mineIds(),true);if(route.name==='stock')finn([route.arg],true)}
     if(HIST.size<200||histAt!==M.history){for(const[id,h]of await getJ('history.json','history'))HIST.set(id,h);histAt=M.history;render(true)}
   }catch{failed=!loaded;render(true)}
 }
 let histAt='';
+/* With a personal Finnhub key, prices for this person's own list come straight to their browser. The key never leaves it for anywhere else. */
+let quotedAt=0,keyBad=false;
+async function finn(ids,force){
+  if(!SITE||!st.key||(!force&&Date.now()-quotedAt<6e4))return;if(!force)quotedAt=Date.now();
+  let n=0;keyBad=false;
+  await Promise.all(ids.filter(i=>/stock|fund/.test(INST.get(i)?.k)).slice(0,45).map(async id=>{try{
+    const x=await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(id)}&token=${encodeURIComponent(st.key)}`);if(x.status===401||x.status===403)keyBad=true;if(!x.ok)return;
+    const q=await x.json();if(q.c>0&&q.t>0){Object.assign(INST.get(id),{p:q.c,c:q.dp??0,at:new Date(q.t*1e3).toLocaleDateString('en-CA',{timeZone:'America/New_York'}),fin:q.t*1e3});n++}}catch{}}));
+  if(n)render(true);return n}
+const mineIds=()=>[...new Set([...st.watch,...Object.keys(st.hold),...Object.keys(st.alert)])];
 /* Coin prices come straight from Coinbase, so they are current each time. */
 async function coins(){
   await Promise.all(ORDER.filter(i=>INST.get(i).k==='crypto').map(async id=>{try{const d=await one(`https://api.exchange.coinbase.com/products/${id}/stats`),p=+d.last,o=+d.open;if(p>0&&o>0)Object.assign(INST.get(id),{p,c:100*(p/o-1),live:Date.now(),at:new Date().toISOString().slice(0,10)})}catch{}}));render(true)}
@@ -213,7 +224,7 @@ const big=b=>b>=1000?`$${(b/1000).toFixed(2)}T`:b>=1?`$${b.toFixed(b<10?1:0)}B`:
 const vol=k=>k>=1e6?(k/1e6).toFixed(1)+'B':k>=1000?(k/1000).toFixed(1)+'M':k+'K';
 const md=s=>{const[y,m,d]=s.slice(0,10).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
 const hm=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-const asOf=q=>q.live?`Coinbase, ${hm(q.live)}`:q.web?`Web price, checked ${new Date(q.web).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:q.k==='crypto'?`As of ${hm(M.crypto)}`:!M.closed&&q.at===M.stocks?`Delayed, updated ${hm(M.at)}`:`${md(q.at)} close`;
+const asOf=q=>q.fin?`Finnhub, ${hm(q.fin)}`:q.live?`Coinbase, ${hm(q.live)}`:q.web?`Web price, checked ${new Date(q.web).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:q.k==='crypto'?`As of ${hm(M.crypto)}`:!M.closed&&q.at===M.stocks?`Delayed, updated ${hm(M.at)}`:`${md(q.at)} close`;
 function ago(d){if(d.length<=10)return md(d);const m=(Date.now()-Date.parse(d))/6e4;return!isFinite(m)?'':m<1?'Now':m<60?`${m|0}m ago`:m<1440?`${m/60|0}h ago`:new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
 /* price points for one range, ending on the newest price */
 function series(id,days){
@@ -253,12 +264,25 @@ function clock(now=new Date()){
   return`US market closed, opens ${d.toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'})}`;
 }
 
-/* ---------- pieces ---------- */
 const slug=id=>id.replace(/[^A-Za-z0-9]/g,'_');
+function tradeDay(){const n=new Date(),d=n.toLocaleDateString('en-CA',{timeZone:'America/New_York'}),[h,m]=n.toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'}).split(':').map(Number);
+  const on=x=>![0,6].includes(new Date(x+'T12:00Z').getUTCDay())&&!HOL.includes(x);let x=h*60+m>=570?d:new Date(+new Date(d+'T12:00Z')-DAY).toISOString().slice(0,10);while(!on(x))x=new Date(+new Date(x+'T12:00Z')-DAY).toISOString().slice(0,10);return x}
+
+/* ---------- TradingView widgets, website only ---------- */
+const TVI={'^GSPC':'FOREXCOM:SPXUSD','^IXIC':'FOREXCOM:NSXUSD','^DJI':'FOREXCOM:DJI'};
+const tvSym=id=>{const q=INST.get(id);return!q?'':TVI[id]||(q.k==='fund'?(id==='QQQ'?'NASDAQ:':'AMEX:')+id:q.k==='stock'?(q.f&4?'NASDAQ:':'NYSE:')+id:'')};
+const TVW={
+  tape:()=>['ticker-tape',{symbols:[['FOREXCOM:SPXUSD','S&P 500'],['FOREXCOM:NSXUSD','Nasdaq 100'],['FOREXCOM:DJI','Dow Jones'],['COINBASE:BTCUSD','Bitcoin'],['COINBASE:ETHUSD','Ethereum']].map(([proName,title])=>({proName,title})),showSymbolLogo:false,isTransparent:true,displayMode:'compact'},46],
+  hot:()=>['hotlists',{exchange:'US',dateRange:'1D',showChart:false,isTransparent:true,showSymbolLogo:true,width:'100%',height:520},520],
+  chart:a=>['symbol-overview',{symbols:[[a.split(':')[1],a+'|3M']],chartOnly:false,width:'100%',height:340,showVolume:false,showMA:false,hideDateRanges:false,hideMarketStatus:false,hideSymbolLogo:true,scalePosition:'right',scaleMode:'Normal',fontSize:'12',noTimeScale:false,valuesTracking:'1',changeMode:'price-and-percent',chartType:'area',isTransparent:true,dateRanges:['1m|30','3m|60','12m|1D','60m|1W','all|1M'],lineWidth:2,lineColor:'#7B5A99',topColor:'rgba(123,90,153,.22)',bottomColor:'rgba(123,90,153,0)'},340]};
+const tv=(kind,arg='',href='https://www.tradingview.com/')=>`<section class="card tv" id="tv-${kind}-${slug(arg)}-${document.documentElement.dataset.theme}" data-tv="${kind}" data-a="${esc(arg)}" style="min-height:${TVW[kind](arg||':')[2]+50}px"><div class="tradingview-widget-container__widget"></div><p class="fine" style="margin:6px 0 0"><a href="${href}" target="_blank" rel="noopener nofollow">Delayed quotes by TradingView</a></p></section>`;
+function widgets(){document.querySelectorAll('[data-tv]:not([data-on])').forEach(e=>{e.dataset.on=1;e.classList.add('tradingview-widget-container');const[n,c]=TVW[e.dataset.tv](e.dataset.a),x=document.createElement('script');x.src=`https://s3.tradingview.com/external-embedding/embed-widget-${n}.js`;x.async=true;x.textContent=JSON.stringify({...c,colorTheme:document.documentElement.dataset.theme,locale:'en'});e.insertBefore(x,e.lastElementChild)})}
+
+/* ---------- pieces ---------- */
 const storyRow=n=>`<a class="row story${st.read[n.id]?' read':''}" href="#story-${esc(n.id)}"><span class="grow"><b>${esc(n.t)}</b><span class="sub">${esc(CATS[n.c]||'News')} · ${esc(n.src)} · ${esc(ago(n.d))}</span></span>${st.saved[n.id]?`<span style="color:var(--gold)">${ic('mark')}</span>`:''}</a>`;
 function spark(id){const s=series(id,30);if(s.length<3)return'<span class="spark"></span>';const v=s.map(x=>x[1]),a=Math.min(...v),b=Math.max(...v),x0=s[0][0],w=s.at(-1)[0]-x0;
   return`<svg class="spark ${cls(v.at(-1)-v[0])}" viewBox="0 0 62 28" role="img" aria-label="30-day trend"><path d="M${s.map(p=>`${((p[0]-x0)/w*62).toFixed(1)} ${(26-(p[1]-a)/((b-a)||1)*24).toFixed(1)}`).join('L')}"/></svg>`}
-function instRow(id,c,note){const q=Q(id);if(!q)return'';const old=q.k==='stock'&&!q.web&&q.at<M.stocks,v=c===undefined?q.c:c;
+function instRow(id,c,note){const q=Q(id);if(!q)return'';const old=q.k!=='crypto'&&!q.web&&q.at<tradeDay(),v=c===undefined?q.c:c;
   return`<a class="row" href="#stock-${slug(id)}"><span class="grow"><b class="clip">${esc(sym(id))}</b><span class="sub clip">${esc(note||(q.k==='index'?'Index':q.n))}${old?` · ${md(q.at)}`:''}</span></span>${spark(id)}<span class="num"><b>${money(q.p,q.k)}</b><span class="sub ${cls(v)}">${pct(v)}</span></span></a>`}
 const tile=id=>{const q=Q(id);return q?`<a class="tile" href="#stock-${slug(id)}"><span class="clip">${esc(q.n.replace(' Composite',''))}</span><b>${q.p.toLocaleString('en-US',{maximumFractionDigits:q.p>=1000?0:2})}</b><em class="${cls(q.c)}">${pct(q.c)}</em></a>`:''};
 const seg=(name,val,opts)=>`<div class="seg" role="group" aria-label="${name}">${opts.map(([v,l])=>`<button data-act="${name}" data-v="${v}" aria-pressed="${v===val}">${l}</button>`).join('')}</div>`;
@@ -286,7 +310,7 @@ today(){
   return head(h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening',new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),(ai?rnd('getnews','sync','Get the latest news'):SITE?rnd('reload','sync','Refresh'):'')+logo)
   +hits.map(a=>`<div class="alert">${ic('bell')}<span>${esc(a.text)}</span><button data-act="ackalert" data-v="${esc(a.id)}" aria-label="Dismiss alert" style="width:44px;height:44px;display:grid;place-items:center">${ic('x')}</button></div>`).join('')
   +(b.length?`<a class="hero" href="#brief"><small>${done>=b.length?'DAILY BRIEF · DONE':`DAILY BRIEF · ${done+1} OF ${b.length}`}</small><strong>${done>=b.length?'You’re caught up':esc(n.t)}</strong><span>${done>=b.length?'That was today’s brief. Tap to read it again.':esc(n.s)}</span><div class="bar"><i style="width:${100*done/b.length}%"></i></div></a>`:`<div class="card empty"><b>${failed?'Stories did not load':'Nothing to show yet'}</b>${failed?'Check your connection, then reopen Brief.':'Follow more topics under Me.'}</div>`)
-  +`<h2>Markets</h2>`+(loaded?`<div class="tiles">${['^GSPC','^IXIC','^DJI'].map(tile).join('')}</div>`:failed?broke:wait)
+  +`<h2>Markets</h2>`+(SITE?'':loaded?`<div class="tiles">${['^GSPC','^IXIC','^DJI'].map(tile).join('')}</div>`:failed?broke:wait)+(SITE?'\n'+tv('tape'):'')
   +(loaded&&st.watch.length?`<div class="two"><h2>Watchlist</h2><a class="link" href="#markets">See all</a></div>${st.watch.filter(i=>i[0]!=='^').slice(0,4).map(i=>instRow(i)).join('')}`:'')
   +`<div class="two"><h2>More stories</h2><a class="link" href="#news">See all</a></div>`+mine().filter(s=>!b.some(x=>x.u===s.u)).slice(0,6).map(storyRow).join('')
   +`<p class="fine">${st.newsAt?`Updated from the web ${ago(new Date(st.newsAt).toISOString())}.`:M.news?`Stories updated ${hm(M.news)}.`:''} Summaries are short. Open the source for the full report.</p>`},
@@ -310,16 +334,16 @@ stock(id){
   const on=st.watch.includes(id),h=st.hold[id]||{},al=st.alert[id]||{},days=RANGE[V.range],s=series(id,days),c=s.length>1?100*(s.at(-1)[1]/s[0][1]-1):null;
   const y=series(id,366).map(x=>x[1]),y1=change(id,366),sp=change('^GSPC',366),full=HIST.get(id)?.[0]<45,key=q.n.replace(/ (Class|Inc|Corp|Holdings|Group).*$/,'');
   const nw=stories().filter(n=>n.k?.includes(id)||(q.k==='stock'&&key.length>3&&n.t.includes(key.split(' ')[0])&&n.t.includes(key))).slice(0,3);
-  const fl=q.f||0,rows=[['Highest close, 1 year',y.length>1&&full?money(Math.max(...y),q.k):0],['Lowest close, 1 year',y.length>1&&full?money(Math.min(...y),q.k):0],['Change, 1 year',full&&y1!=null?pct(y1):0],[id==='^GSPC'?'':'S&amp;P 500 change, 1 year',id!=='^GSPC'&&sp!=null?pct(sp):0],['Market value',q.m?big(q.m):0],[`Volume, ${md(M.rest)}`,q.v?vol(q.v):0],['Sector',q.x!=null?SECT[q.x]:0],['Listed in',[fl&2&&'Dow',fl&1&&'S&P 500',fl&4&&'Nasdaq'].filter(Boolean).join(', ')||(q.k==='stock'?'NYSE':0)]].filter(r=>r[1]);
+  const fl=q.f||0,rows=[[SITE?`Highest close, year to ${md(M.stocks)}`:'Highest close, 1 year',y.length>1&&full?money(Math.max(...y),q.k):0],[SITE?`Lowest close, year to ${md(M.stocks)}`:'Lowest close, 1 year',y.length>1&&full?money(Math.min(...y),q.k):0],['Change, 1 year',(!SITE||q.fin||q.live)&&full&&y1!=null?pct(y1):0],[id==='^GSPC'?'':'S&amp;P 500 change, 1 year',!SITE&&id!=='^GSPC'&&sp!=null?pct(sp):0],[`Market value, ${md(M.stocks)}`,q.m?big(q.m):0],[`Volume, ${md(M.rest)}`,q.v?vol(q.v):0],['Sector',q.x!=null?SECT[q.x]:0],['Listed in',[fl&2&&'Dow',fl&1&&'S&P 500',fl&4&&'Nasdaq'].filter(Boolean).join(', ')||(q.k==='stock'?'NYSE':0)]].filter(r=>r[1]);
   return`<header class="head"><div>${backTo('markets','Back')}</div><div class="acts">${ai&&q.k?rnd('getone','sync','Get the latest price'):''}${rnd('watch','star',on?'Remove from watchlist':'Add to watchlist',on)}</div></header>
   <h1>${esc(q.k==='index'?q.n:sym(id))}</h1><p class="sub mb">${esc(q.k==='index'?'Index':q.n)}</p>
-  <div class="card"><div class="price">${money(q.p,q.k)}</div><p id="cap" class="${cls(q.c)}" style="font-weight:600">${pct(q.c)} <span class="sub">${q.k==='crypto'?'24 hours':'on the day'}</span></p>
-  ${s.length>1?`<svg id="chart" class="chart ${cls(c)}" role="img" aria-label="${esc(sym(id))} price over ${V.range}, ${pct(c)}"></svg><p class="sub mb" id="scrub">${V.range}: <b class="${cls(c)}">${pct(c)}</b></p>${seg('range',V.range,Object.keys(RANGE).map(r=>[r,r]))}`:`<p class="sub mt">${HIST.size<100?'Loading the chart…':'No price history for this one.'}</p>`}
-  <p class="fine" style="margin:12px 0 0">${esc(asOf(q))}</p></div>
+  ${SITE&&tvSym(id)?tv('chart',tvSym(id),`https://www.tradingview.com/symbols/${tvSym(id).replace(':','-').replace(/^AMEX/,'AMEX')}/`):''}${SITE&&tvSym(id)&&!q.fin?'':`<div class="card"${SITE&&tvSym(id)?' style="margin-top:12px"':''}><div class="price">${money(q.p,q.k)}</div><p id="cap" class="${cls(q.c)}" style="font-weight:600">${pct(q.c)} <span class="sub">${q.k==='crypto'?'24 hours':'on the day'}</span></p>
+  ${SITE&&tvSym(id)?'':s.length>1?`<svg id="chart" class="chart ${cls(c)}" role="img" aria-label="${esc(sym(id))} price over ${V.range}, ${pct(c)}"></svg><p class="sub mb" id="scrub">${V.range}: <b class="${cls(c)}">${pct(c)}</b></p>${seg('range',V.range,Object.keys(RANGE).map(r=>[r,r]))}`:`<p class="sub mt">${HIST.size<100?'Loading the chart…':'No price history for this one.'}</p>`}
+  <p class="fine" style="margin:12px 0 0">${esc(asOf(q))}</p></div>`}
   <h2>Key facts</h2><div class="card" style="padding:8px 20px"><div class="stats">${rows.map(r=>`<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div></div>
   ${ai?`<h2>What’s going on</h2><div class="card"><p class="sub" id="aihint">A short read on recent news, with sources.</p><div class="ai" id="aiout"></div><div class="src" id="aisrc"></div><button class="btn wide mt" data-act="askstock">Catch me up on ${esc(sym(id))}</button></div>`:''}
-  ${q.k==='index'?'':`<h2>Your shares</h2><form class="card" data-form="hold">${h.n?`<div class="two mb"><span><b style="font-size:1.3em">${money(h.n*q.p)}</b></span>${h.c?`<b class="${cls(q.p-h.c)}">${money(h.n*(q.p-h.c))} (${pct(100*(q.p/h.c-1))})</b>`:''}</div>`:''}<div class="fields"><label class="field">${q.k==='crypto'?'Amount':'Shares'}<input id="hn" inputmode="decimal" placeholder="0" value="${h.n??''}"></label><label class="field">Average cost<input id="hc" inputmode="decimal" placeholder="$" value="${h.c??''}"></label></div><button class="btn wide mt">Save</button></form>`}
-  <h2>Price alert</h2><form class="card" data-form="alert"><div class="fields"><label class="field">Rises to<input id="ah" inputmode="decimal" placeholder="${(q.p*1.1).toPrecision(3)*1}" value="${al.hi??''}"></label><label class="field">Falls to<input id="al" inputmode="decimal" placeholder="${(q.p*.9).toPrecision(3)*1}" value="${al.lo??''}"></label></div><button class="btn wide mt">Save alert</button><p class="fine" style="margin:12px 0 0">Brief checks alerts when it gets new prices, and shows them on Today.</p></form>
+  ${q.k==='index'?'':`<h2>Your shares</h2><form class="card" data-form="hold">${h.n?`<div class="two mb"><span><b style="font-size:1.3em">${money(h.n*q.p)}</b>${q.k!=='crypto'&&q.at<tradeDay()&&!q.web?` <span class="sub">at ${md(q.at)} price</span>`:''}</span>${h.c?`<b class="${cls(q.p-h.c)}">${money(h.n*(q.p-h.c))} (${pct(100*(q.p/h.c-1))})</b>`:''}</div>`:''}<div class="fields"><label class="field">${q.k==='crypto'?'Amount':'Shares'}<input id="hn" inputmode="decimal" placeholder="0" value="${h.n??''}"></label><label class="field">Average cost<input id="hc" inputmode="decimal" placeholder="$" value="${h.c??''}"></label></div><button class="btn wide mt">Save</button></form>`}
+  <h2>Price alert</h2><form class="card" data-form="alert"><div class="fields"><label class="field">Rises to<input id="ah" inputmode="decimal" placeholder="${(q.p*1.1).toPrecision(3)*1}" value="${al.hi??''}"></label><label class="field">Falls to<input id="al" inputmode="decimal" placeholder="${(q.p*.9).toPrecision(3)*1}" value="${al.lo??''}"></label></div><button class="btn wide mt">Save alert</button><p class="fine" style="margin:12px 0 0">Brief checks alerts when it gets new prices, and shows them on Today.${SITE&&!st.key&&q.k!=='crypto'?' Stock alerts need <a href="#prices">current prices</a> turned on.':''}</p></form>
   ${nw.length?`<h2>In the news</h2>${nw.map(storyRow).join('')}`:''}<p class="fine">For information only, not investment advice.</p>`},
 me(){
   const sv=Object.values(st.saved);
@@ -328,9 +352,11 @@ me(){
   +`<h2>Topics you follow</h2><div class="card"><div class="chips wrap">${Object.entries(CATS).map(([k,l])=>`<button class="chip" data-act="follow" data-v="${k}" aria-pressed="${st.follow.includes(k)}">${l}</button>`).join('')}</div></div>
   <h2>Muted words</h2><form class="card" data-form="mute"><p class="sub mb">Stories with these words stay hidden.</p>${st.mute.length?`<div class="chips wrap mb">${st.mute.map(m=>`<button type="button" class="chip" data-act="unmute" data-v="${esc(m)}" aria-label="Unmute ${esc(m)}">${esc(m)} ✕</button>`).join('')}</div>`:''}<div class="fields"><label class="field">Word or phrase<input id="mw" maxlength="40" autocomplete="off"></label><button class="btn" style="align-self:end">Mute</button></div></form>
   <div class="two"><h2>Saved stories</h2></div>${sv.length?sv.sort((a,b)=>b.savedAt-a.savedAt).map(storyRow).join(''):'<div class="card sub">Tap the bookmark on a story to keep it here.</div>'}
-  <h2>Settings</h2><div class="card"><div class="setting"><span>Appearance</span>${seg('theme',st.theme,[['auto','Auto'],['light','Light'],['dark','Dark']])}</div><div class="setting"><span>Text size</span>${seg('size',st.size,[['normal','Normal'],['large','Large']])}</div></div>
+  <h2>Settings</h2><div class="card"><div class="setting"><span>Appearance</span>${seg('theme',st.theme,[['auto','Auto'],['light','Light'],['dark','Dark']])}</div><div class="setting"><span>Text size</span>${seg('size',st.size,[['normal','Normal'],['large','Large']])}</div>${SITE?`<div class="setting"><span>Current prices</span><a class="link" href="#prices">${!st.key?'Turn on':keyBad?'Check key':'On'}</a></div>`:''}</div>
   <h2>More from vLin</h2>${VLIN_APPS.map(a=>`<a class="row" href="${a.url}" target="_blank" rel="noopener">${appIcon(a)}<span class="grow"><b>${a.name}</b><span class="sub">${a.about}</span></span>${ic('next')}</a>`).join('')}
-  <p class="fine">Prices: Nasdaq, Yahoo Finance and Coinbase. ${M.rest<M.stocks?`The largest companies, funds and indexes are ${md(M.stocks)} closes. Other stocks are ${md(M.rest)}.`:`Stock prices are delayed, last updated ${hm(M.at)}.`} Index membership can lag recent changes. For information only, not investment advice.</p><p class="fine">Brief by vLin · © 2026</p>`},
+  <p class="fine">${SITE?`Charts and movers: TradingView. Coins: Coinbase. Your list: Finnhub, once turned on. The company list, facts and prices with a date on them are a saved copy from ${md(M.stocks)}${M.rest<M.stocks?` (smaller companies ${md(M.rest)})`:''}.`:`Prices: Nasdaq, Yahoo Finance and Coinbase. The largest companies, funds and indexes are ${md(M.stocks)} closes. Other stocks are ${md(M.rest)}.`} Index membership can lag recent changes. For information only, not investment advice.</p><p class="fine">Brief by vLin · © 2026</p>`},
+prices(){return head('Current prices','For your watchlist, shares and alerts',backTo('me','Back'))+`<div class="card"><p>Charts are already current. To update the numbers in your own list, add a free key from Finnhub, a market data service.</p><p class="mt"><a href="https://finnhub.io/register" target="_blank" rel="noopener">Get a free key at finnhub.io</a>, copy the API key from your dashboard, then paste it here.</p>
+  <form data-form="key" class="mt"><label class="field" style="display:block">Finnhub API key<input id="fk" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${st.key?'Saved. Paste a new one to replace it':''}"></label><button class="btn main wide mt">Save key</button></form>${st.key?'<button class="btn wide mt" data-act="dropkey">Remove key</button>':''}<p class="fine" style="margin:14px 0 0">The key stays in this browser. It is sent only to Finnhub, and it does not sync to your account, so add it on each device.</p></div>`},
 signin(){
   const[t,b]=FORMS[form],sw=(v,l)=>`<button type="button" class="link" data-act="authform" data-v="${v}">${l}</button>`;
   return head(t,'One account for every vLin app',backTo('me','Back'))+(form==='reset'?'':`<button class="btn wide google" data-act="google">${GOOGLE} Continue with Google</button><p class="sub" style="text-align:center;margin:12px 0">or</p>`)+`<form class="card" data-form="auth" novalidate><label class="field" style="display:block">Email<input id="am" type="email" autocomplete="username" autocapitalize="none" value="${esc(email)}"></label>${form==='reset'?'':`<label class="field" style="display:block;margin-top:14px">Password<input id="ap" type="password" autocomplete="${form==='up'?'new-password':'current-password'}"></label>`}<p id="aerr" class="down" role="alert" style="font-size:.92em;margin-top:10px"></p><button class="btn main wide mt">${b}</button></form><div style="display:flex;flex-direction:column;align-items:center;margin-top:8px">${form==='in'?sw('up','New here? Create an account')+sw('reset','Forgot password?'):sw('in','Back to sign in')}</div>`}
@@ -358,12 +384,13 @@ function marketBody(){
   if(V.tab==='watch'){
     const h=Object.entries(st.hold).filter(([i,x])=>x.n&&Q(i));let v=0,c=0,vc=0,d=0;
     for(const[i,x]of h){const q=Q(i),a=x.n*q.p;v+=a;d+=a-a/(1+q.c/100);if(x.c){c+=x.n*x.c;vc+=a}}
-    return`<div class="tiles mb">${['^GSPC','^IXIC','^DJI','^RUT','^VIX','BTC-USD'].map(tile).join('')}</div>`+tabs
-    +(h.length?`<div class="card mb"><p class="sub">Your portfolio</p><div class="price" style="font-size:2em">${money(v)}</div><p style="font-weight:600"><span class="${cls(d)}">${d>0?'+':''}${money(d)} latest day</span>${c?` · <span class="${cls(vc-c)}">${vc-c>0?'+':''}${money(vc-c)} in all</span>`:''}</p></div>`:'')
+    return(SITE?'':`<div class="tiles mb">${['^GSPC','^IXIC','^DJI','^RUT','^VIX','BTC-USD'].map(tile).join('')}</div>`)+tabs+(SITE&&!st.key?`<a class="alert" href="#prices" style="text-decoration:none">${ic('chart')}<span>Prices in this list are from ${md(M.stocks)}. Turn on current prices</span>${ic('next')}</a>`:'')
+    +(h.length?`<div class="card mb"><p class="sub">Your portfolio</p><div class="price" style="font-size:2em">${money(v)}</div><p style="font-weight:600"><span class="${cls(d)}">${d>0?'+':''}${money(d)} ${SITE&&!st.key?`on ${md(M.stocks)}`:'latest day'}</span>${c?` · <span class="${cls(vc-c)}">${vc-c>0?'+':''}${money(vc-c)} in all</span>`:''}</p></div>`:'')
     +(st.watch.length?st.watch.map(i=>instRow(i)).join(''):'<div class="empty"><b>Your watchlist is empty</b>Search for a company, then tap the star.</div>')
     +'<p class="fine">Trend lines show 30 days. Open one to add shares or a price alert.</p>'}
   if(V.tab==='crypto')return tabs+ORDER.filter(i=>INST.get(i).k==='crypto').map(i=>instRow(i)).join('')+`<p class="fine">Change over 24 hours. ${esc(asOf(Q('BTC-USD')))}.</p>`;
   if(V.tab==='movers'){
+    if(SITE)return tabs+tv('hot','','https://www.tradingview.com/markets/stocks-usa/');
     const L=largest(),n={'1D':0,'1M':30,'1Y':366}[V.mv],full=i=>n<366||HIST.get(i)?.[0]<45,r=L.map(i=>[i,n?change(i,n):Q(i).c]).filter(x=>x[1]!=null&&full(x[0])).sort((a,b)=>b[1]-a[1]);
     const g=SECT.map((s,k)=>{let w=0,t=0;for(const[i,c]of r){const q=INST.get(i);if(q.x===k&&q.f&1){w+=q.m;t+=q.m*c}}return[s,w?t/w:null]}).filter(x=>x[1]!=null&&x[0]!=='Other').sort((a,b)=>b[1]-a[1]),mx=Math.max(...g.map(x=>Math.abs(x[1])),.01);
     return tabs+seg('mv',V.mv,[['1D','1 day'],['1M','1 month'],['1Y','1 year']])+`<h2>Biggest gains</h2>${r.slice(0,5).map(x=>instRow(...x)).join('')}<h2>Biggest drops</h2>${r.slice(-5).reverse().map(x=>instRow(...x)).join('')}
@@ -375,7 +402,7 @@ function marketBody(){
   if(V.sort==='year'){const m=new Map(l.map(i=>[i,HIST.get(i)?.[0]<45?change(i,366)??-1e9:-1e9]));l.sort((a,b)=>m.get(b)-m.get(a))}
   const n=l.length;
   return tabs+chips('idx',V.idx,[['sp','S&P 500'],['dow','Dow 30'],['nas','Nasdaq'],['all','All']])+chips('sec',V.sec,[['','Every sector'],...SECT.slice(0,11).map((s,i)=>[String(i),s])])
-  +seg('sort',V.sort,[['size','Largest'],['year','Best year'],['name','A to Z']])+'<div style="height:12px"></div>'
+  +seg('sort',V.sort,SITE?[['size','Largest'],['name','A to Z']]:[['size','Largest'],['year','Best year'],['name','A to Z']])+'<div style="height:12px"></div>'
   +l.slice(0,V.more).map(i=>V.sort==='year'?instRow(i,change(i,366)):instRow(i)).join('')+(n>V.more?`<button class="btn wide mt" data-act="more">Show more of ${n.toLocaleString()}</button>`:n?'':'<div class="empty"><b>No companies here</b>Try another sector.</div>')
   +`<p class="fine">${V.sort==='year'?'Change over one year.':`Change on the latest day shown.${M.rest<M.stocks?` Prices marked ${md(M.rest)} are older; open one to refresh it.`:''}`}</p>`}
 
@@ -441,22 +468,28 @@ function talk(n){if(talking){hush();return render(true)}const u=new SpeechSynthe
 
 /* ---------- routing ---------- */
 let route={name:'today',arg:''},lastTab='today';const pos={};
-function parse(){const h=location.hash.slice(1),i=h.indexOf('-');if(i>0){const k=h.slice(0,i),a=h.slice(i+1);if(k==='story')return{name:k,arg:a};if(k==='stock')return{name:k,arg:ORDER.find(x=>slug(x)===a)||''}}return{name:['today','news','markets','me','brief','signin'].includes(h)?h:'today',arg:''}}
+function parse(){const h=location.hash.slice(1),i=h.indexOf('-');if(i>0){const k=h.slice(0,i),a=h.slice(i+1);if(k==='story')return{name:k,arg:a};if(k==='stock')return{name:k,arg:ORDER.find(x=>slug(x)===a)||''}}return{name:['today','news','markets','me','brief','signin','prices'].includes(h)?h:'today',arg:''}}
 let old='';
 function go(){hush();ctl?.abort();pos[old]=scrollY;const was=old;old=location.hash;route=parse();
   if(route.name==='brief'&&was!==old){brief();V.at=st.brief.done>=5?0:st.brief.done||0}
   if(route.name==='story'&&byId(route.arg)&&!st.read[route.arg]){st.read[route.arg]=Date.now();const k=Object.keys(st.read);if(k.length>300)k.slice(0,100).forEach(x=>delete st.read[x]);save()}
   if(['today','news','markets','me'].includes(route.name))lastTab=route.name;
-  render();scrollTo(0,['story','stock','brief','signin'].includes(route.name)?0:pos[old]||0)}
+  if(route.name==='stock'&&route.arg)finn([route.arg],true);if(['today','markets'].includes(route.name))finn(mineIds());
+  render();scrollTo(0,['story','stock','brief','signin','prices'].includes(route.name)?0:pos[old]||0)}
 function render(quiet){
   if(quiet){const p=parse();if(p.arg!==route.arg)route=p;
     const f=document.activeElement;if(f?.matches?.('#app input')&&f.id!=='q'&&f.id!=='mq')return;   /* never wipe a form being filled in */
-    if(f?.id==='q'){$('#list').innerHTML=newsList();return}if(f?.id==='mq'){if(loaded)$('#mlist').innerHTML=marketBody();return}
+    if(f?.id==='q'){$('#list').innerHTML=newsList();return}if(f?.id==='mq'){if(loaded){$('#mlist').innerHTML=marketBody();widgets()}return}
     if($('#aiout')?.textContent||$('#aihint')?.textContent.startsWith('Reading'))return}
   const cx=[...document.querySelectorAll('.chips')].map(c=>c.scrollLeft);
-  app.innerHTML=PAGE[route.name](route.arg);app.classList.toggle('enter',!quiet);
+  /* Moving a widget makes it reload, so one that is still wanted stays where it is. */
+  const t=document.createElement('template');t.innerHTML=PAGE[route.name](route.arg);
+  const now=t.content.querySelector('[data-tv]'),had=now&&now.parentNode===t.content&&document.getElementById(now.id);
+  if(had&&had.parentNode===app){[...app.childNodes].forEach(n=>n!==had&&n.remove());let side=0;for(const n of[...t.content.childNodes])if(n===now)side=1;else side?app.append(n):app.insertBefore(n,had)}
+  else app.replaceChildren(t.content);
+  app.classList.toggle('enter',!quiet);widgets();
   if(quiet)document.querySelectorAll('.chips').forEach((c,i)=>c.scrollLeft=cx[i]||0);
-  const cur=['today','news','markets','me'].includes(route.name)?route.name:route.name==='stock'?'markets':route.name==='story'?'news':route.name==='signin'?'me':'today';
+  const cur=['today','news','markets','me'].includes(route.name)?route.name:route.name==='stock'?'markets':route.name==='story'?'news':['signin','prices'].includes(route.name)?'me':'today';
   $('#dock').innerHTML=route.name==='brief'&&(V.at??0)<brief().length?`<button data-act="prev">${ic('back')}Back</button><button class="go" data-act="nextstory">${V.at>=brief().length-1?'Finish':'Next story'}${ic('next')}</button>`
    :[['today','home','Today'],['news','news','News'],['markets','chart','Markets'],['me','user','Me']].map(([k,i,l])=>`<a href="#${k}"${k===cur?' aria-current="page"':''}>${ic(i)}${l}</a>`).join('');
   draw()}
@@ -474,6 +507,7 @@ const ACT={
   ackalert(v){st.alert[v].ack=1;save();render(true)},
   nextstory(){V.at=(V.at??0)+1;st.brief.done=Math.max(st.brief.done||0,V.at);ctl?.abort();save();render();scrollTo(0,0)},
   prev(){if(!V.at)return location.hash='today';V.at--;ctl?.abort();render();scrollTo(0,0)},again(){V.at=0;render();scrollTo(0,0)},
+  dropkey(){st.key='';persist();toast('Key removed');location.hash='me'},
   reload:()=>run('reload',async()=>{await load();toast(failed?'Could not refresh. Check your connection.':'Up to date')}),
   getnews:getNews,getquotes:()=>run('getquotes',()=>quotes([...new Set(['^GSPC','^IXIC','^DJI','BTC-USD','ETH-USD',...st.watch,...Object.keys(st.hold)])].filter(i=>INST.has(i)).slice(0,24))),
   getone(){const id=route.arg;run('getone',()=>quotes([id]))},
@@ -486,6 +520,8 @@ document.addEventListener('click',e=>{if(e.target.closest('.dock a'))V.q=V.mq=''
 document.addEventListener('input',e=>{if(e.target.id==='q'){V.q=e.target.value;$('#list').innerHTML=newsList()}if(e.target.id==='mq'){V.mq=e.target.value;$('#mlist').innerHTML=marketBody()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.form,num=i=>{const t=$(i).value.replace(/[$,\s]/g,'');if(!t)return null;const v=+t;return v>0&&isFinite(v)?v:NaN},id=route.arg;
   if(f==='auth')return submitAuth();
+  if(f==='key'){const k=$('#fk').value.trim();if(!/^[A-Za-z0-9_-]{16,80}$/.test(k))return toast('That does not look like a Finnhub key.');const was=st.key;st.key=k;document.activeElement.blur();
+    return finn(['AAPL'],true).then(n=>{if(keyBad){st.key=was;return toast('Finnhub did not accept that key.')}persist();toast(n?'Current prices are on':'Key saved. Finnhub did not answer yet.');finn(mineIds(),true);location.hash='markets'})}
   if(f==='mute'){const w=$('#mw').value.trim();if(!w)return $('#mw').focus();if(!st.mute.includes(w))st.mute.push(w);st.brief={};document.activeElement.blur();save();return render(true)}
   const[a,b]=f==='hold'?[num('#hn'),num('#hc')]:[num('#ah'),num('#al')];
   if(Number.isNaN(a)||Number.isNaN(b))return toast('Enter a number above zero.');

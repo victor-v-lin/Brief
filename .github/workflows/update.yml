@@ -1,4 +1,4 @@
-name: Update news and prices
+name: Update news
 on:
   schedule:
     - cron: '7,37 * * * *'
