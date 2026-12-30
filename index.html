@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<!-- Brief by vLin. Copyright (c) 2026 vLin. All rights reserved. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Brief</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="The news and your markets, in a few quiet minutes.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Brief">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<meta name="theme-color" id="themeColor" content="#F7F4EE">
+<script>
+(()=>{let t='auto';try{t=JSON.parse(localStorage.getItem('brief.v1')||'{}').theme||'auto'}catch{}
+document.documentElement.dataset.theme=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light'})()
+</script>
+<style>
+/* Tokens follow Cedar and Altar. Brief's own color is plum. */
+:root{--bg:#F7F4EE;--card:#fff;--soft:#EFEBE2;--text:#221D26;--muted:#6B6570;--line:rgba(34,29,38,.09);--main:#5C3F74;--on:#fff;--tint:#EFE6F4;--gold:#8F6310;--gold-soft:#F8EDD3;--up:#2C6A4A;--down:#B3362D;--glass:rgba(255,255,255,.88);--shadow:0 8px 28px rgba(48,40,52,.10);--serif:ui-serif,"New York",Georgia,serif;color-scheme:light}
+:root[data-theme=dark]{--bg:#131016;--card:#1E1A22;--soft:#29242E;--text:#F2EEF3;--muted:#A8A0AD;--line:rgba(242,238,243,.10);--main:#CBB0E0;--on:#20132B;--tint:#33263F;--gold:#E8BF66;--gold-soft:#332A16;--up:#86CBA2;--down:#F08A80;--glass:rgba(32,27,37,.9);--shadow:0 10px 30px rgba(0,0,0,.42);color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body.big{font-size:18px}
+#app{max-width:600px;margin:0 auto;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 116px)}
+h1,h2,h3,p{margin:0}
+h1{font:700 2em/1.12 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.06em;margin:26px 2px 10px}
+a{color:var(--main)}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button,.row,.hero,.btn{transition:transform .12s ease}
+button:active,.row:active,.hero:active,.btn:active{transform:scale(.98)}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.head>div:first-child{min-width:0}
+.acts{display:flex;gap:8px;flex:none}
+.sub{color:var(--muted);font-size:.94em}
+.logo{width:46px;height:46px;border-radius:14px;flex:none;display:block}
+.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:var(--shadow);flex:none}
+.round[aria-pressed=true]{color:var(--gold)}.round[aria-pressed=true] svg{fill:currentColor}
+.round.spin svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.card{background:var(--card);border-radius:24px;padding:20px;box-shadow:var(--shadow)}
+.card+.card{margin-top:12px}
+.hero{display:block;width:100%;text-align:left;text-decoration:none;color:var(--on);background:var(--main);border-radius:28px;padding:22px;box-shadow:var(--shadow)}
+.hero small{display:block;font-weight:700;opacity:.85;font-size:.82em}
+.hero strong{display:block;font:700 1.65em/1.18 var(--serif);margin:6px 0 4px;text-wrap:balance}
+.hero span{display:block;opacity:.92;font-size:.95em}
+.bar{height:8px;border-radius:99px;background:color-mix(in srgb,currentColor 22%,transparent);overflow:hidden;margin-top:16px}
+.bar i{display:block;height:100%;background:currentColor;border-radius:inherit;transition:width .3s}
+.two{display:flex;align-items:baseline;justify-content:space-between}
+.two h2{flex:1}.link{min-height:44px;padding:0 4px;color:var(--main);font-weight:600;font-size:.94em;text-decoration:none;display:inline-flex;align-items:center}
+.row{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:12px 16px;text-align:left;text-decoration:none;color:inherit;background:var(--card);border-radius:20px;box-shadow:var(--shadow)}
+.row+.row{margin-top:10px}
+.row .grow{flex:1;min-width:0}
+.row b{display:block;line-height:1.3}
+.row .sub{display:block;font-size:.85em}
+.row.story b{font-size:1.02em;text-wrap:pretty}
+.row.read b{color:var(--muted);font-weight:500}
+.clip{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.badge{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;flex:none;background:var(--tint);color:var(--main)}
+.num{text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.num b{font-weight:600}.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--muted)}
+.num .sub.up{color:var(--up)}.num .sub.down{color:var(--down)}.num .sub{font-weight:600}
+.spark{width:62px;height:28px;flex:none;overflow:visible}
+.spark path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{display:block;background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:14px 12px;text-decoration:none;color:inherit;font-variant-numeric:tabular-nums}
+.tile span{display:block;font-size:.8em;color:var(--muted)}.tile b{display:block;font-size:1.02em;letter-spacing:-.01em}
+.tile em{font-style:normal;font-weight:600;font-size:.85em}
+.search{display:block;position:relative;margin-bottom:12px}
+.search svg{position:absolute;left:16px;top:14px;color:var(--muted)}
+.search input{width:100%;min-height:50px;border:0;border-radius:99px;background:var(--card);box-shadow:var(--shadow);padding:0 18px 0 48px;font-size:17px;-webkit-appearance:none;appearance:none}
+input::placeholder{color:var(--muted);opacity:1}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px 10px}
+.chips::-webkit-scrollbar{display:none}
+.wrap{flex-wrap:wrap;margin:0;padding:0}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:99px;background:var(--soft);font-weight:600;font-size:.9em;color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--main);color:var(--on)}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:3px;gap:2px}
+.seg button{flex:1;min-height:40px;padding:0 8px;border-radius:11px;font-size:.86em;font-weight:600;color:var(--muted)}
+.seg [aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.mt{margin-top:12px}.mb{margin-bottom:12px}
+.pill{display:inline-block;padding:4px 12px;border-radius:99px;font-size:.8em;font-weight:700;background:var(--tint);color:var(--main);margin-bottom:12px}
+.lead{font:400 1.2em/1.6 var(--serif);margin:16px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:99px;background:var(--soft);font-weight:600;text-decoration:none;color:var(--text);text-align:center}
+.btn.main{background:var(--main);color:var(--on)}.btn.wide{width:100%}.btn+.btn{margin-top:10px}
+.btn:disabled{opacity:.6;cursor:default}
+.pair{display:flex;gap:10px;margin-top:14px}.pair .btn{flex:1;margin:0}
+.empty{text-align:center;color:var(--muted);padding:34px 20px}
+.empty b{display:block;color:var(--text);font-size:1.06em;margin-bottom:4px}
+.fine{font-size:.82em;color:var(--muted);margin:14px 4px 0}
+.price{font:700 2.5em/1.1 var(--serif);font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.02em}
+.chart{width:100%;height:190px;display:block;touch-action:pan-y;margin:14px 0 10px;overflow:visible}
+.chart .ln{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.chart .ar{fill:currentColor;opacity:.09}.chart line{stroke:var(--muted);stroke-dasharray:3 4}
+.stats div{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.92em}
+.stats div:last-child{border:0}
+.stats span{color:var(--muted)}.stats b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.fields{display:flex;gap:10px}
+.field{flex:1;min-width:0;font-size:.88em;font-weight:600}
+.field input{display:block;width:100%;min-height:48px;margin-top:6px;border:0;border-radius:16px;background:var(--soft);padding:0 14px;font-size:17px;font-weight:400}
+.setting{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;min-height:48px}
+.setting+.setting{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.setting .seg button{min-width:58px}
+.sector{display:grid;grid-template-columns:104px 1fr 58px;align-items:center;gap:10px;min-height:34px;font-size:.92em}
+.sector i{display:block;height:10px;border-radius:99px;background:currentColor}
+.sector .t{position:relative;height:10px}.sector .t i{position:absolute}
+.sector b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.ai{white-space:pre-wrap;margin-top:12px;overflow-wrap:anywhere}.ai:empty{display:none}
+.src{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:.88em}.src a{min-height:36px;display:inline-flex;align-items:center}
+.alert{background:var(--gold-soft);color:var(--gold);border-radius:20px;padding:14px 16px;display:flex;gap:12px;align-items:center;font-weight:600;margin-bottom:12px}
+.alert span{flex:1}
+.appicon{width:46px;height:46px;border-radius:14px;flex:none}
+.google{background:var(--card);box-shadow:var(--shadow)}.google svg{width:20px;height:20px;flex:none}
+.dock{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);width:min(calc(100% - 24px),440px);display:flex;align-items:center;gap:4px;padding:7px;border-radius:34px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid var(--line);box-shadow:var(--shadow);font-size:16px}
+.dock a,.dock button{flex:1;min-width:0;min-height:54px;border-radius:27px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--muted);font-size:.72rem;font-weight:600}
+.dock [aria-current=page]{background:var(--tint);color:var(--main)}
+.dock .go{flex:2;flex-direction:row;gap:8px;background:var(--main);color:var(--on);font-size:.95rem}
+#toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 94px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:22px;font-size:.92rem;font-weight:600;width:max-content;max-width:calc(100% - 36px);text-align:center}
+.enter{animation:enter .22s ease both}@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+@media(max-width:350px){.spark{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 512 512"><rect width="512" height="512" fill="#5C3F74"/><rect x="126" y="112" width="260" height="288" rx="38" fill="#F6E2B3"/><path d="M178 180h156M178 228h92" fill="none" stroke="#5C3F74" stroke-width="28" stroke-linecap="round"/><path d="M178 336l50-46 38 30 68-66" fill="none" stroke="#5C3F74" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+<main id="app"><div class="empty"><b>Opening Brief</b></div></main>
+<nav id="dock" class="dock" aria-label="Main"></nav>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+/* ---------- setup ---------- */
+const $=(s,r=document)=>r.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={home:'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',news:'M5 4h11v16H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1zM16 9h4v9a2 2 0 0 1-4 0M7.500 8.500h5M7.500 12h5M7.500 15.500h5',chart:'M4 17l5-6 4 3.500L20 7M15.500 7H20v4.500',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c.7-3.500 3.400-5 7-5s6.300 1.500 7 5',mark:'M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z',back:'M14.500 5l-7 7 7 7',next:'M9.500 5l7 7-7 7',find:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.200 16.200 20.500 20.500',sync:'M20 6v5h-5M4 18v-5h5M18.500 10A7 7 0 0 0 6.300 7.700L4 10M5.500 14a7 7 0 0 0 12.200 2.300L20 14',star:'M12 4l2.500 5.200 5.700.7-4.200 3.900 1.100 5.700L12 16.700 6.900 19.500 8 13.800 3.800 9.900l5.700-.7z',play:'M8 5.500v13l10-6.500z',stop:'M7 7h10v10H7z',check:'M5 12.500l4.500 4.500L19 7.500',bell:'M6 17V11a6 6 0 0 1 12 0v6l1.500 1h-15zM10 20.500h4',x:'M6 6l12 12M18 6L6 18'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const CATS={us:'US',world:'World',business:'Business',tech:'Tech',science:'Science',health:'Health',sports:'Sports',bay:'Bay Area',crypto:'Crypto'};
+const SECT=['Technology','Communication','Consumer','Staples','Health care','Financials','Industrials','Energy','Materials','Utilities','Real estate','Other'];
+const DAY=864e5,BASE=Date.UTC(2025,11,1);
+const KEY='brief.v1';
+let st={theme:'auto',size:'normal',follow:Object.keys(CATS),mute:[],saved:{},read:{},watch:['^GSPC','VOO','QQQ','AAPL','NVDA','BTC-USD','ETH-USD'],hold:{},alert:{},brief:{},news:[],newsAt:0,q:{},qAt:0,u:0,base:0,owner:'',signedIn:false};
+const DEFAULT=structuredClone(st);
+try{st={...st,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+const LOCAL=['news','newsAt','q','qAt','theme','size','base','owner','signedIn'];   /* kept on this device, never synced */
+/* One private record per account. store.get() gives {u,json} or null; store.set() replaces it. */
+let store=null,pushT=0,syncing=false,again=false,synced='';
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+function save(mine=true){if(mine)st.u=Math.max(Date.now(),st.u+1);persist();if(mine&&store){clearTimeout(pushT);pushT=setTimeout(sync,900)}}
+const personal=o=>{const c={...o};LOCAL.forEach(k=>delete c[k]);return c};
+/* Changes from two places are combined. What this device changed last wins for the same stock. */
+function merge(r,l,guest){
+  const newer=l.u>r.u&&!guest?l:r,add=l.watch.filter(i=>!r.watch.includes(i)&&!(guest&&DEFAULT.watch.includes(i)));
+  return{...r,follow:newer.follow,mute:[...new Set([...r.mute,...l.mute])],watch:[...r.watch,...add],hold:{...r.hold,...l.hold},alert:{...r.alert,...l.alert},saved:{...r.saved,...l.saved},read:{...r.read,...l.read},brief:l.brief.day===r.brief.day&&(r.brief.done||0)>(l.brief.done||0)?r.brief:l.brief.day?l.brief:r.brief}}
+async function sync(){
+  if(!store)return;if(syncing){again=true;return}
+  syncing=true;clearTimeout(pushT);const on=store;let status='ok';
+  try{
+    const d=await on.get();if(store!==on)return;
+    let r=null;if(d){try{r={...personal(structuredClone(DEFAULT)),...JSON.parse(d.json),u:d.u}}catch{}}
+    const first=on.owner!==undefined&&st.owner!==on.owner;let changed=false;
+    if(first){
+      if(r){const l=personal(st);Object.assign(st,l.u?merge(r,l,true):r);if(l.u)st.u=Math.max(Date.now(),r.u+1);changed=true}
+      st.owner=on.owner;st.base=0}
+    else if(r&&r.u!==st.base&&r.u!==st.u){
+      if(st.u>st.base&&st.base){Object.assign(st,merge(r,personal(st)));st.u=Math.max(Date.now(),r.u+1);changed=true}
+      else if(r.u>st.u){Object.assign(st,r);changed=true}}
+    if(st.u&&(!r||st.u!==r.u)){const u=st.u;await on.set({u,json:JSON.stringify(personal(st))});if(store!==on)return;st.base=u}else st.base=r?r.u:0;
+    persist();if(changed)render(true);
+  }catch(e){status=e?.code==='permission-denied'?'denied':'waiting'}
+  finally{syncing=false;if(store===on&&status!==synced){synced=status;paintAccount()}if(again){again=false;sync()}}
+}
+
+/* ---------- data ---------- */
+let NEWS=[],INST=new Map(),HIST=new Map(),ORDER=[],loaded=false,failed=false,ai=null,aiWeb=false;
+const D0=d=>new Date(BASE+d*DAY).toISOString().slice(0,10);
+const SITE=!window.claude&&/github\.io$/.test(location.hostname);
+/* On the website, a scheduled job keeps the "data" branch fresh. The copies beside this page are the fallback. */
+const LIVE='https://raw.githubusercontent.com/victor-v-lin/Brief/data/';
+let M={stocks:'2026-12-29',rest:'2026-12-16',assets:'2026-12-29',crypto:'2026-12-30T10:50:00Z',at:'',closed:true},gotAt=0;
+const one=(u,o)=>fetch(u,o).then(r=>{if(!r.ok)throw 0;return r.json()});
+async function load(){
+  let dir='data/';
+  if(SITE)try{M=await one(LIVE+'meta.json',{cache:'no-cache',signal:AbortSignal.timeout(6000)});dir=LIVE}catch{}
+  if(dir==='data/')try{M=await one('data/meta.json')}catch{}
+  const getJ=(f,k)=>one(dir+f+(dir===LIVE?'?v='+encodeURIComponent(M[k]||'1'):'')).catch(e=>{if(dir===LIVE&&!loaded)return one('data/'+f);throw e});
+  getJ('news.json','news').then(n=>{NEWS=n;render(true)}).catch(()=>{failed=!NEWS.length;render(true)});
+  try{
+    const[a,s]=await Promise.all([getJ('assets.json','at'),getJ('stocks.json','at')]);ORDER=[];
+    for(const[id,n,k,p,c,h]of a){INST.set(id,{id,n,k,p,c,at:k==='crypto'||id==='^VIX'?M.crypto.slice(0,10):M.assets});HIST.set(id,h);ORDER.push(id)}
+    for(const[id,n,p,c,m,v,x,f]of s){INST.set(id,{id,n,k:'stock',p,c,m,v,x,f,at:f&8?M.stocks:M.rest});ORDER.push(id)}
+    loaded=true;failed=false;gotAt=Date.now();render(true);if(SITE)coins();
+    if(HIST.size<200||histAt!==M.history){for(const[id,h]of await getJ('history.json','history'))HIST.set(id,h);histAt=M.history;render(true)}
+  }catch{failed=!loaded;render(true)}
+}
+let histAt='';
+/* Coin prices come straight from Coinbase, so they are current each time. */
+async function coins(){
+  await Promise.all(ORDER.filter(i=>INST.get(i).k==='crypto').map(async id=>{try{const d=await one(`https://api.exchange.coinbase.com/products/${id}/stats`),p=+d.last,o=+d.open;if(p>0&&o>0)Object.assign(INST.get(id),{p,c:100*(p/o-1),live:Date.now(),at:new Date().toISOString().slice(0,10)})}catch{}}));render(true)}
+
+/* A web price replaces the built-in one while it is newer. */
+function Q(id){const b=INST.get(id);if(!b)return null;const w=st.q[id];return w&&w.t>Date.parse(b.at+'T21:00:00Z')?{...b,p:w.p,c:w.c,web:w.t,at:w.at||b.at}:b}
+const sym=id=>id[0]==='^'?Q(id)?.n||id:id.replace('-USD','');
+const pct=c=>c==null||!isFinite(c)?'–':(c>0?'+':c<0?'−':'')+Math.abs(c).toFixed(Math.abs(c)>=100?0:2)+'%';
+const cls=c=>c>0?'up':c<0?'down':'flat';
+const money=(p,k)=>{const a=Math.abs(p),d=a>=1?2:4;return(k==='index'?'':(p<0?'−$':'$'))+(k==='index'?p:a).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const big=b=>b>=1000?`$${(b/1000).toFixed(2)}T`:b>=1?`$${b.toFixed(b<10?1:0)}B`:`$${Math.round(b*1000)}M`;
+const vol=k=>k>=1e6?(k/1e6).toFixed(1)+'B':k>=1000?(k/1000).toFixed(1)+'M':k+'K';
+const md=s=>{const[y,m,d]=s.slice(0,10).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+const hm=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const asOf=q=>q.live?`Coinbase, ${hm(q.live)}`:q.web?`Web price, checked ${new Date(q.web).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:q.k==='crypto'?`As of ${hm(M.crypto)}`:!M.closed&&q.at===M.stocks?`Delayed, updated ${hm(M.at)}`:`${md(q.at)} close`;
+function ago(d){if(d.length<=10)return md(d);const m=(Date.now()-Date.parse(d))/6e4;return!isFinite(m)?'':m<1?'Now':m<60?`${m|0}m ago`:m<1440?`${m/60|0}h ago`:new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+/* price points for one range, ending on the newest price */
+function series(id,days){
+  const h=HIST.get(id),q=Q(id);if(!h||!q)return[];const o=[];for(let i=0;i<h.length;i+=2)o.push([h[i],h[i+1]]);
+  const end=q.web?Math.floor((q.web-BASE)/DAY):Math.round((Date.parse(q.at)-BASE)/DAY);
+  while(o.length&&o.at(-1)[0]>=end)o.pop();o.push([end,q.p]);
+  const from=end-days;let i=o.findIndex(x=>x[0]>=from);if(i>0&&o[i][0]>from+2)i--;return o.slice(Math.max(0,i));
+}
+const change=(id,days)=>{const s=series(id,days);return s.length>1?100*(s.at(-1)[1]/s[0][1]-1):null};
+const RANGE={'1M':30,'3M':91,'6M':182,'1Y':366};
+
+/* ---------- news ---------- */
+const stories=()=>{const seen=new Set();return[...st.news,...NEWS].filter(n=>!seen.has(n.u)&&seen.add(n.u))};
+const okStory=n=>!st.mute.some(m=>(n.t+' '+n.s).toLowerCase().includes(m.toLowerCase()));
+const T=n=>Date.parse(n.d)||0;
+const mine=()=>stories().filter(n=>okStory(n)&&st.follow.includes(n.c));
+const byId=id=>stories().find(n=>n.id===id)||st.saved[id]||st.brief.items?.find(n=>n.id===id);
+const today=()=>new Date().toLocaleDateString('en-CA');
+/* Five stories from different topics. They stay fixed for the day so progress means something. */
+function brief(){
+  const all=mine();if(st.brief.day!==today()||st.brief.key!==st.newsAt||!st.brief.items?.length){
+    if(!all.length)return[];
+    const out=[],n={};for(const cap of[1,2,9])for(const s of all)if(out.length<5&&!out.includes(s)&&(n[s.c]||0)<cap){out.push(s);n[s.c]=(n[s.c]||0)+1}
+    st.brief={day:today(),key:st.newsAt,items:out,done:0};persist();
+  }
+  return st.brief.items;
+}
+
+/* ---------- market clock (New York) ---------- */
+const HOL=['2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24'],HALF=['2027-11-26'];
+function clock(now=new Date()){
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(now).map(x=>[x.type,x.value]));
+  const day=`${p.year}-${p.month}-${p.day}`,m=+p.hour*60+ +p.minute,on=d=>![0,6].includes(new Date(d+'T12:00Z').getUTCDay())&&!HOL.includes(d),end=HALF.includes(day)?780:960;
+  const dur=x=>x>=60?`${x/60|0}h${x%60?` ${x%60}m`:''}`:`${x}m`;
+  if(on(day)){if(m<570)return`US market opens in ${dur(570-m)}`;if(m<end)return`US market open, closes in ${dur(end-m)}`}
+  let d=new Date(day+'T12:00Z');do d=new Date(+d+DAY);while(!on(d.toISOString().slice(0,10)));
+  return`US market closed, opens ${d.toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'})}`;
+}
+
+/* ---------- pieces ---------- */
+const slug=id=>id.replace(/[^A-Za-z0-9]/g,'_');
+const storyRow=n=>`<a class="row story${st.read[n.id]?' read':''}" href="#story-${esc(n.id)}"><span class="grow"><b>${esc(n.t)}</b><span class="sub">${esc(CATS[n.c]||'News')} · ${esc(n.src)} · ${esc(ago(n.d))}</span></span>${st.saved[n.id]?`<span style="color:var(--gold)">${ic('mark')}</span>`:''}</a>`;
+function spark(id){const s=series(id,30);if(s.length<3)return'<span class="spark"></span>';const v=s.map(x=>x[1]),a=Math.min(...v),b=Math.max(...v),x0=s[0][0],w=s.at(-1)[0]-x0;
+  return`<svg class="spark ${cls(v.at(-1)-v[0])}" viewBox="0 0 62 28" role="img" aria-label="30-day trend"><path d="M${s.map(p=>`${((p[0]-x0)/w*62).toFixed(1)} ${(26-(p[1]-a)/((b-a)||1)*24).toFixed(1)}`).join('L')}"/></svg>`}
+function instRow(id,c,note){const q=Q(id);if(!q)return'';const old=q.k==='stock'&&!q.web&&q.at<M.stocks,v=c===undefined?q.c:c;
+  return`<a class="row" href="#stock-${slug(id)}"><span class="grow"><b class="clip">${esc(sym(id))}</b><span class="sub clip">${esc(note||(q.k==='index'?'Index':q.n))}${old?` · ${md(q.at)}`:''}</span></span>${spark(id)}<span class="num"><b>${money(q.p,q.k)}</b><span class="sub ${cls(v)}">${pct(v)}</span></span></a>`}
+const tile=id=>{const q=Q(id);return q?`<a class="tile" href="#stock-${slug(id)}"><span class="clip">${esc(q.n.replace(' Composite',''))}</span><b>${q.p.toLocaleString('en-US',{maximumFractionDigits:q.p>=1000?0:2})}</b><em class="${cls(q.c)}">${pct(q.c)}</em></a>`:''};
+const seg=(name,val,opts)=>`<div class="seg" role="group" aria-label="${name}">${opts.map(([v,l])=>`<button data-act="${name}" data-v="${v}" aria-pressed="${v===val}">${l}</button>`).join('')}</div>`;
+const chips=(name,val,opts)=>`<div class="chips" role="group" aria-label="${name}">${opts.map(([v,l])=>`<button class="chip" data-act="${name}" data-v="${v}" aria-pressed="${v===val}">${l}</button>`).join('')}</div>`;
+const head=(t,s,acts='')=>`<header class="head"><div><h1>${t}</h1><p class="sub">${s}</p></div><div class="acts">${acts}</div></header>`;
+const rnd=(act,icon,label,on)=>`<button class="round${busy[act]?' spin':''}" data-act="${act}" aria-label="${label}"${on===undefined?'':` aria-pressed="${!!on}"`}>${ic(icon)}</button>`;
+const backTo=(h,l)=>`<a class="round" href="#${h}" data-act="back" aria-label="${l}">${ic('back')}</a>`;
+const logo='<svg class="logo" role="img" aria-label="Brief"><use href="#logo"/></svg>';
+const VLIN_APPS = [
+  { name: 'Cedar', about: 'Easy Bible stories and the whole Bible', icon: '<rect width="512" height="512" fill="#2C6A4A"/><path fill="#F6E2B3" stroke="#F6E2B3" stroke-width="10" stroke-linejoin="round" d="M256 92l56 76H200zM220 168h72l66 82H154zM196 250h120l78 84H118zM236 334h40v86h-40z"/>' },
+  { name: 'Altar', about: 'Pray with friends and family', icon: '<rect width="512" height="512" fill="#8F5A2E"/><g transform="translate(48 56) scale(13)" fill="none" stroke="#FBEBD3" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4.5C14.2 7.2 12.8 9.2 12.8 11.4a3.2 3.2 0 0 0 6.4 0C19.2 9.2 17.8 7.2 16 4.5zM7.5 18.5h17M10 18.5v7M22 18.5v7M6.5 25.5h19"/></g>' },
+  { name: 'Deeper', about: 'Conversation starters that go deeper', icon: '<rect width="512" height="512" fill="#176B7D"/><path fill="#F6E2B3" stroke="#F6E2B3" stroke-width="10" stroke-linejoin="round" d="M178 116h156a66 66 0 0 1 66 66v106a66 66 0 0 1-66 66h-44l-34 50-34-50h-44a66 66 0 0 1-66-66V182a66 66 0 0 1 66-66z"/><path fill="none" stroke="#176B7D" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" d="M196 210l60 60 60-60"/>' },
+  { name: 'Write', about: 'A quiet, fast place for your notes', icon: '<rect width="512" height="512" fill="#0b0b0d"/><g transform="scale(2.8445)" fill="none" stroke-width="20" stroke-linecap="round"><path d="M38 62 60 126" stroke="#22376f"/><path d="M60 126 88 74" stroke="#34549f"/><path d="M88 74 112 126" stroke="#4a73d6"/><path d="M112 126 142 48" stroke="#7299ff"/></g>' },
+  { name: 'FirstIndex', about: 'Learn investing from the very beginning', icon: '<rect width="512" height="512" fill="#0b0b0d"/><g transform="scale(2.8445)" fill="#30d158"><rect x="42" y="102" width="24" height="40" rx="12" opacity=".35"/><rect x="78" y="72" width="24" height="70" rx="12" opacity=".65"/><rect x="114" y="38" width="24" height="104" rx="12"/></g>' }
+].map(a => ({ ...a, url: `https://victor-v-lin.github.io/${a.name}/` }));
+const appIcon = a => `<svg class="appicon" viewBox="0 0 512 512" aria-hidden="true">${a.icon}</svg>`;
+const busy={};
+const V={cat:'all',q:'',mq:'',tab:'watch',idx:'sp',sort:'size',mv:'1D',range:'3M',sec:'',more:40};
+const wait='<div class="empty">Loading prices…</div>',broke='<div class="empty"><b>Prices did not load</b>Check your connection, then reopen Brief.</div>';
+
+/* ---------- pages ---------- */
+const PAGE={
+today(){
+  const h=new Date().getHours(),b=brief(),done=Math.min(st.brief.done||0,b.length),n=b[Math.min(done,b.length-1)],hits=alerts();
+  return head(h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening',new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),(ai?rnd('getnews','sync','Get the latest news'):SITE?rnd('reload','sync','Refresh'):'')+logo)
+  +hits.map(a=>`<div class="alert">${ic('bell')}<span>${esc(a.text)}</span><button data-act="ackalert" data-v="${esc(a.id)}" aria-label="Dismiss alert" style="width:44px;height:44px;display:grid;place-items:center">${ic('x')}</button></div>`).join('')
+  +(b.length?`<a class="hero" href="#brief"><small>${done>=b.length?'DAILY BRIEF · DONE':`DAILY BRIEF · ${done+1} OF ${b.length}`}</small><strong>${done>=b.length?'You’re caught up':esc(n.t)}</strong><span>${done>=b.length?'That was today’s brief. Tap to read it again.':esc(n.s)}</span><div class="bar"><i style="width:${100*done/b.length}%"></i></div></a>`:`<div class="card empty"><b>${failed?'Stories did not load':'Nothing to show yet'}</b>${failed?'Check your connection, then reopen Brief.':'Follow more topics under Me.'}</div>`)
+  +`<h2>Markets</h2>`+(loaded?`<div class="tiles">${['^GSPC','^IXIC','^DJI'].map(tile).join('')}</div>`:failed?broke:wait)
+  +(loaded&&st.watch.length?`<div class="two"><h2>Watchlist</h2><a class="link" href="#markets">See all</a></div>${st.watch.filter(i=>i[0]!=='^').slice(0,4).map(i=>instRow(i)).join('')}`:'')
+  +`<div class="two"><h2>More stories</h2><a class="link" href="#news">See all</a></div>`+mine().filter(s=>!b.some(x=>x.u===s.u)).slice(0,6).map(storyRow).join('')
+  +`<p class="fine">${st.newsAt?`Updated from the web ${ago(new Date(st.newsAt).toISOString())}.`:M.news?`Stories updated ${hm(M.news)}.`:''} Summaries are short. Open the source for the full report.</p>`},
+brief(){
+  const b=brief(),i=Math.min(V.at??0,b.length);
+  if(!b.length)return head('Daily brief','Nothing here yet',backTo('today','Back'));
+  if(i>=b.length)return head('You’re caught up',`${b.length} stories read`,backTo('today','Back'))+`<div class="card"><p>That’s the brief for today. Everything else can wait.</p><div class="pair"><button class="btn" data-act="again">Read again</button><a class="btn main" href="#today">Done</a></div></div>`;
+  const n=b[i];return`<header class="head"><div>${backTo('today','Back')}</div><p class="sub">Daily brief · ${i+1} of ${b.length}</p></header>`+`<div class="bar" style="color:var(--main);margin:0 0 18px"><i style="width:${100*(i+1)/b.length}%"></i></div>`+article(n)},
+story(id){const n=byId(id);if(!n)return head('Story','Not available any more',backTo('news','Back'));
+  const rel=stories().filter(s=>s.id!==n.id&&okStory(s)&&(s.c===n.c||s.k?.some(k=>n.k?.includes(k)))).slice(0,3);
+  return`<header class="head"><div>${backTo('news','Back')}</div><div class="acts">${canTalk?rnd('talk',talking?'stop':'play',talking?'Stop listening':'Listen'):''}${rnd('savestory','mark','Save story',st.saved[id])}</div></header>`+article(n,true)+(rel.length?`<h2>Related</h2>${rel.map(storyRow).join('')}`:'')},
+news(){return head('News',`${mine().length} stories in your topics`,(ai?rnd('getnews','sync','Get the latest news'):SITE?rnd('reload','sync','Refresh'):''))
+  +`<label class="search">${ic('find')}<input id="q" type="search" placeholder="Search stories" aria-label="Search stories" autocomplete="off" value="${esc(V.q)}"></label>`
+  +chips('cat',V.cat,[['all','For you'],['saved','Saved'],...st.follow.map(c=>[c,CATS[c]])])+`<div id="list">${newsList()}</div>`},
+markets(){
+  if(!loaded)return head('Markets',clock())+(failed?broke:wait);
+  return head('Markets',clock(),ai?rnd('getquotes','sync','Get the latest prices'):SITE?rnd('reload','sync','Refresh'):'')
+  +`<label class="search">${ic('find')}<input id="mq" type="search" placeholder="Search a company, fund or coin" aria-label="Search markets" autocomplete="off" autocapitalize="characters" value="${esc(V.mq)}"></label><div id="mlist">${marketBody()}</div>`},
+stock(id){
+  const q=Q(id);if(!q)return head('Markets',loaded?'Not found':'Loading prices…',backTo('markets','Back'));
+  const on=st.watch.includes(id),h=st.hold[id]||{},al=st.alert[id]||{},days=RANGE[V.range],s=series(id,days),c=s.length>1?100*(s.at(-1)[1]/s[0][1]-1):null;
+  const y=series(id,366).map(x=>x[1]),y1=change(id,366),sp=change('^GSPC',366),full=HIST.get(id)?.[0]<45,key=q.n.replace(/ (Class|Inc|Corp|Holdings|Group).*$/,'');
+  const nw=stories().filter(n=>n.k?.includes(id)||(q.k==='stock'&&key.length>3&&n.t.includes(key.split(' ')[0])&&n.t.includes(key))).slice(0,3);
+  const fl=q.f||0,rows=[['Highest close, 1 year',y.length>1&&full?money(Math.max(...y),q.k):0],['Lowest close, 1 year',y.length>1&&full?money(Math.min(...y),q.k):0],['Change, 1 year',full&&y1!=null?pct(y1):0],[id==='^GSPC'?'':'S&amp;P 500 change, 1 year',id!=='^GSPC'&&sp!=null?pct(sp):0],['Market value',q.m?big(q.m):0],[`Volume, ${md(M.rest)}`,q.v?vol(q.v):0],['Sector',q.x!=null?SECT[q.x]:0],['Listed in',[fl&2&&'Dow',fl&1&&'S&P 500',fl&4&&'Nasdaq'].filter(Boolean).join(', ')||(q.k==='stock'?'NYSE':0)]].filter(r=>r[1]);
+  return`<header class="head"><div>${backTo('markets','Back')}</div><div class="acts">${ai&&q.k?rnd('getone','sync','Get the latest price'):''}${rnd('watch','star',on?'Remove from watchlist':'Add to watchlist',on)}</div></header>
+  <h1>${esc(q.k==='index'?q.n:sym(id))}</h1><p class="sub mb">${esc(q.k==='index'?'Index':q.n)}</p>
+  <div class="card"><div class="price">${money(q.p,q.k)}</div><p id="cap" class="${cls(q.c)}" style="font-weight:600">${pct(q.c)} <span class="sub">${q.k==='crypto'?'24 hours':'on the day'}</span></p>
+  ${s.length>1?`<svg id="chart" class="chart ${cls(c)}" role="img" aria-label="${esc(sym(id))} price over ${V.range}, ${pct(c)}"></svg><p class="sub mb" id="scrub">${V.range}: <b class="${cls(c)}">${pct(c)}</b></p>${seg('range',V.range,Object.keys(RANGE).map(r=>[r,r]))}`:`<p class="sub mt">${HIST.size<100?'Loading the chart…':'No price history for this one.'}</p>`}
+  <p class="fine" style="margin:12px 0 0">${esc(asOf(q))}</p></div>
+  <h2>Key facts</h2><div class="card" style="padding:8px 20px"><div class="stats">${rows.map(r=>`<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div></div>
+  ${ai?`<h2>What’s going on</h2><div class="card"><p class="sub" id="aihint">A short read on recent news, with sources.</p><div class="ai" id="aiout"></div><div class="src" id="aisrc"></div><button class="btn wide mt" data-act="askstock">Catch me up on ${esc(sym(id))}</button></div>`:''}
+  ${q.k==='index'?'':`<h2>Your shares</h2><form class="card" data-form="hold">${h.n?`<div class="two mb"><span><b style="font-size:1.3em">${money(h.n*q.p)}</b></span>${h.c?`<b class="${cls(q.p-h.c)}">${money(h.n*(q.p-h.c))} (${pct(100*(q.p/h.c-1))})</b>`:''}</div>`:''}<div class="fields"><label class="field">${q.k==='crypto'?'Amount':'Shares'}<input id="hn" inputmode="decimal" placeholder="0" value="${h.n??''}"></label><label class="field">Average cost<input id="hc" inputmode="decimal" placeholder="$" value="${h.c??''}"></label></div><button class="btn wide mt">Save</button></form>`}
+  <h2>Price alert</h2><form class="card" data-form="alert"><div class="fields"><label class="field">Rises to<input id="ah" inputmode="decimal" placeholder="${(q.p*1.1).toPrecision(3)*1}" value="${al.hi??''}"></label><label class="field">Falls to<input id="al" inputmode="decimal" placeholder="${(q.p*.9).toPrecision(3)*1}" value="${al.lo??''}"></label></div><button class="btn wide mt">Save alert</button><p class="fine" style="margin:12px 0 0">Brief checks alerts when it gets new prices, and shows them on Today.</p></form>
+  ${nw.length?`<h2>In the news</h2>${nw.map(storyRow).join('')}`:''}<p class="fine">For information only, not investment advice.</p>`},
+me(){
+  const sv=Object.values(st.saved);
+  return head('Me','Your topics, saves and settings',logo)
+  +(SITE?`<div id="account">${accountHtml()}</div>`:'')
+  +`<h2>Topics you follow</h2><div class="card"><div class="chips wrap">${Object.entries(CATS).map(([k,l])=>`<button class="chip" data-act="follow" data-v="${k}" aria-pressed="${st.follow.includes(k)}">${l}</button>`).join('')}</div></div>
+  <h2>Muted words</h2><form class="card" data-form="mute"><p class="sub mb">Stories with these words stay hidden.</p>${st.mute.length?`<div class="chips wrap mb">${st.mute.map(m=>`<button type="button" class="chip" data-act="unmute" data-v="${esc(m)}" aria-label="Unmute ${esc(m)}">${esc(m)} ✕</button>`).join('')}</div>`:''}<div class="fields"><label class="field">Word or phrase<input id="mw" maxlength="40" autocomplete="off"></label><button class="btn" style="align-self:end">Mute</button></div></form>
+  <div class="two"><h2>Saved stories</h2></div>${sv.length?sv.sort((a,b)=>b.savedAt-a.savedAt).map(storyRow).join(''):'<div class="card sub">Tap the bookmark on a story to keep it here.</div>'}
+  <h2>Settings</h2><div class="card"><div class="setting"><span>Appearance</span>${seg('theme',st.theme,[['auto','Auto'],['light','Light'],['dark','Dark']])}</div><div class="setting"><span>Text size</span>${seg('size',st.size,[['normal','Normal'],['large','Large']])}</div></div>
+  <h2>More from vLin</h2>${VLIN_APPS.map(a=>`<a class="row" href="${a.url}" target="_blank" rel="noopener">${appIcon(a)}<span class="grow"><b>${a.name}</b><span class="sub">${a.about}</span></span>${ic('next')}</a>`).join('')}
+  <p class="fine">Prices: Nasdaq, Yahoo Finance and Coinbase. ${M.rest<M.stocks?`The largest companies, funds and indexes are ${md(M.stocks)} closes. Other stocks are ${md(M.rest)}.`:`Stock prices are delayed, last updated ${hm(M.at)}.`} Index membership can lag recent changes. For information only, not investment advice.</p><p class="fine">Brief by vLin · © 2026</p>`},
+signin(){
+  const[t,b]=FORMS[form],sw=(v,l)=>`<button type="button" class="link" data-act="authform" data-v="${v}">${l}</button>`;
+  return head(t,'One account for every vLin app',backTo('me','Back'))+(form==='reset'?'':`<button class="btn wide google" data-act="google">${GOOGLE} Continue with Google</button><p class="sub" style="text-align:center;margin:12px 0">or</p>`)+`<form class="card" data-form="auth" novalidate><label class="field" style="display:block">Email<input id="am" type="email" autocomplete="username" autocapitalize="none" value="${esc(email)}"></label>${form==='reset'?'':`<label class="field" style="display:block;margin-top:14px">Password<input id="ap" type="password" autocomplete="${form==='up'?'new-password':'current-password'}"></label>`}<p id="aerr" class="down" role="alert" style="font-size:.92em;margin-top:10px"></p><button class="btn main wide mt">${b}</button></form><div style="display:flex;flex-direction:column;align-items:center;margin-top:8px">${form==='in'?sw('up','New here? Create an account')+sw('reset','Forgot password?'):sw('in','Back to sign in')}</div>`}
+};
+function article(n,page){
+  const tk=(n.k||[]).filter(k=>INST.has(k));
+  return`<article><span class="pill">${esc(CATS[n.c]||'News')}</span><h1>${esc(n.t)}</h1><p class="sub mt">${esc(n.src)} · ${esc(ago(n.d))}</p><p class="lead">${esc(n.s)}</p></article>
+  <div class="mt" style="margin-top:20px"><a class="btn ${page?'main':''} wide" href="${esc(n.u)}" target="_blank" rel="noopener">Read the full story at ${esc(n.src)}</a>
+  ${ai?`<button class="btn wide" data-act="explain" data-v="${esc(n.id)}">Explain the background</button>`:''}</div><div id="aibox" class="card mt" hidden><p class="sub" id="aihint"></p><div class="ai" id="aiout" style="margin:0"></div><div class="src" id="aisrc"></div></div>
+  ${tk.length?`<h2>Mentioned</h2>${tk.map(k=>instRow(k)).join('')}`:''}`}
+function newsList(){
+  const q=V.q.trim().toLowerCase();let l=V.cat==='saved'?Object.values(st.saved):V.cat==='all'?(q?stories().filter(okStory):mine()):mine().filter(n=>n.c===V.cat);
+  if(q)l=l.filter(n=>`${n.t} ${n.s} ${n.src} ${CATS[n.c]}`.toLowerCase().includes(q));
+  l=[...l].sort((a,b)=>T(b)-T(a));
+  return l.length?l.map(storyRow).join(''):`<div class="empty"><b>${V.cat==='saved'&&!q?'No saved stories':'No matches'}</b>${V.cat==='saved'&&!q?'Tap the bookmark on a story to keep it.':'Try a different word or topic.'}</div>`}
+const ALSO={google:'alphabet',facebook:'meta platforms',instagram:'meta platforms',youtube:'alphabet','s&p':'s&p 500',dow:'dow jones',btc:'bitcoin',ether:'ethereum',gold:'spdr gold shares'};
+function find(q){
+  q=q.trim().toLowerCase();q=ALSO[q]||q;const o=[];
+  for(const id of ORDER){const i=INST.get(id),s=sym(id).toLowerCase(),n=i.n.toLowerCase();const r=s===q||id.toLowerCase()===q?0:n===q?1:n.startsWith(q)?2:s.startsWith(q)?3:n.includes(' '+q)?4:q.length>2&&n.includes(q)?5:9;if(r<9)o.push([r,o.length,id])}
+  return o.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,30).map(x=>x[2])}
+const largest=()=>ORDER.filter(i=>INST.get(i).f&8);
+function marketBody(){
+  if(V.mq.trim()){const r=find(V.mq);return r.length?r.map(i=>instRow(i)).join(''):'<div class="empty"><b>No matches</b>Brief covers about 1,900 US-listed companies worth $2 billion or more, plus major funds and coins.</div>'}
+  const tabs=seg('tab',V.tab,[['watch','Watchlist'],['movers','Movers'],['stocks','Stocks'],['crypto','Crypto']])+'<div style="height:14px"></div>';
+  if(V.tab==='watch'){
+    const h=Object.entries(st.hold).filter(([i,x])=>x.n&&Q(i));let v=0,c=0,vc=0,d=0;
+    for(const[i,x]of h){const q=Q(i),a=x.n*q.p;v+=a;d+=a-a/(1+q.c/100);if(x.c){c+=x.n*x.c;vc+=a}}
+    return`<div class="tiles mb">${['^GSPC','^IXIC','^DJI','^RUT','^VIX','BTC-USD'].map(tile).join('')}</div>`+tabs
+    +(h.length?`<div class="card mb"><p class="sub">Your portfolio</p><div class="price" style="font-size:2em">${money(v)}</div><p style="font-weight:600"><span class="${cls(d)}">${d>0?'+':''}${money(d)} latest day</span>${c?` · <span class="${cls(vc-c)}">${vc-c>0?'+':''}${money(vc-c)} in all</span>`:''}</p></div>`:'')
+    +(st.watch.length?st.watch.map(i=>instRow(i)).join(''):'<div class="empty"><b>Your watchlist is empty</b>Search for a company, then tap the star.</div>')
+    +'<p class="fine">Trend lines show 30 days. Open one to add shares or a price alert.</p>'}
+  if(V.tab==='crypto')return tabs+ORDER.filter(i=>INST.get(i).k==='crypto').map(i=>instRow(i)).join('')+`<p class="fine">Change over 24 hours. ${esc(asOf(Q('BTC-USD')))}.</p>`;
+  if(V.tab==='movers'){
+    const L=largest(),n={'1D':0,'1M':30,'1Y':366}[V.mv],full=i=>n<366||HIST.get(i)?.[0]<45,r=L.map(i=>[i,n?change(i,n):Q(i).c]).filter(x=>x[1]!=null&&full(x[0])).sort((a,b)=>b[1]-a[1]);
+    const g=SECT.map((s,k)=>{let w=0,t=0;for(const[i,c]of r){const q=INST.get(i);if(q.x===k&&q.f&1){w+=q.m;t+=q.m*c}}return[s,w?t/w:null]}).filter(x=>x[1]!=null&&x[0]!=='Other').sort((a,b)=>b[1]-a[1]),mx=Math.max(...g.map(x=>Math.abs(x[1])),.01);
+    return tabs+seg('mv',V.mv,[['1D','1 day'],['1M','1 month'],['1Y','1 year']])+`<h2>Biggest gains</h2>${r.slice(0,5).map(x=>instRow(...x)).join('')}<h2>Biggest drops</h2>${r.slice(-5).reverse().map(x=>instRow(...x)).join('')}
+    <h2>Sectors</h2><div class="card">${g.map(([s,c])=>{const w=Math.abs(c)/mx*50;return`<div class="sector"><span>${s}</span><span class="t ${cls(c)}"><i style="width:${w}%;left:${c<0?50-w:50}%"></i></span><b class="${cls(c)}">${pct(c)}</b></div>`}).join('')}</div>
+    <p class="fine">Based on the ${L.length} largest US-listed companies. Sectors use the S&P 500 members among them, weighted by size.</p>`}
+  const F={sp:i=>i.f&1,dow:i=>i.f&2,nas:i=>i.f&4,all:()=>1}[V.idx];
+  let l=ORDER.filter(i=>{const q=INST.get(i);return q.k==='stock'&&F(q)&&(V.sec===''||q.x===+V.sec)});
+  if(V.sort==='name')l.sort((a,b)=>INST.get(a).n.localeCompare(INST.get(b).n));
+  if(V.sort==='year'){const m=new Map(l.map(i=>[i,HIST.get(i)?.[0]<45?change(i,366)??-1e9:-1e9]));l.sort((a,b)=>m.get(b)-m.get(a))}
+  const n=l.length;
+  return tabs+chips('idx',V.idx,[['sp','S&P 500'],['dow','Dow 30'],['nas','Nasdaq'],['all','All']])+chips('sec',V.sec,[['','Every sector'],...SECT.slice(0,11).map((s,i)=>[String(i),s])])
+  +seg('sort',V.sort,[['size','Largest'],['year','Best year'],['name','A to Z']])+'<div style="height:12px"></div>'
+  +l.slice(0,V.more).map(i=>V.sort==='year'?instRow(i,change(i,366)):instRow(i)).join('')+(n>V.more?`<button class="btn wide mt" data-act="more">Show more of ${n.toLocaleString()}</button>`:n?'':'<div class="empty"><b>No companies here</b>Try another sector.</div>')
+  +`<p class="fine">${V.sort==='year'?'Change over one year.':`Change on the latest day shown.${M.rest<M.stocks?` Prices marked ${md(M.rest)} are older; open one to refresh it.`:''}`}</p>`}
+
+/* ---------- alerts ---------- */
+function alerts(){const o=[];for(const[id,a]of Object.entries(st.alert)){const q=Q(id);if(!q||a.ack)continue;
+  if(a.hi&&q.p>=a.hi)o.push({id,text:`${sym(id)} reached ${money(q.p,q.k)}, above your ${money(a.hi,q.k)} alert`});else if(a.lo&&q.p<=a.lo)o.push({id,text:`${sym(id)} fell to ${money(q.p,q.k)}, below your ${money(a.lo,q.k)} alert`})}return o}
+
+/* ---------- chart ---------- */
+function draw(){
+  const el=$('#chart');if(!el)return;const id=route.arg,q=Q(id),s=series(id,RANGE[V.range]),w=el.clientWidth,h=190;if(!w||s.length<2)return;
+  const v=s.map(x=>x[1]),a=Math.min(...v),b=Math.max(...v),x0=s[0][0],sp=s.at(-1)[0]-x0||1,X=d=>(d-x0)/sp*(w-10)+5,Y=p=>h-14-(p-a)/((b-a)||1)*(h-34);
+  const ln='M'+s.map(p=>`${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('L');
+  el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=`<path class="ar" d="${ln}L${X(s.at(-1)[0])} ${h}L${X(x0)} ${h}Z"/><path class="ln" d="${ln}"/><g id="cur"><circle cx="${X(s.at(-1)[0])}" cy="${Y(v.at(-1))}" r="4.500" fill="currentColor"/></g>`;
+  const c=100*(v.at(-1)/v[0]-1),cap=$('#scrub'),rest=()=>{cap.innerHTML=`${V.range}: <b class="${cls(c)}">${pct(c)}</b>`;$('#cur').innerHTML=`<circle cx="${X(s.at(-1)[0])}" cy="${Y(v.at(-1))}" r="4.500" fill="currentColor"/>`};
+  el.onpointermove=e=>{const px=e.clientX-el.getBoundingClientRect().left;let k=0;s.forEach((p,i)=>{if(Math.abs(X(p[0])-px)<Math.abs(X(s[k][0])-px))k=i});const p=s[k];
+    $('#cur').innerHTML=`<line x1="${X(p[0])}" x2="${X(p[0])}" y1="4" y2="${h}"/><circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4.500" fill="currentColor"/>`;
+    cap.innerHTML=`${md(D0(p[0]))}: <b style="color:var(--text)">${money(p[1],q.k)}</b>`};
+  el.onpointerdown=el.onpointermove;el.onpointerleave=el.onpointercancel=rest}
+
+/* ---------- Claude: live news, prices and explanations ---------- */
+const why=e=>e?.code==='rate_limited'?'Too many requests. Try again in a minute.':e?.code==='not_granted'?'Brief needs your permission to search the web.':'That did not work. Try again.';
+const web=()=>aiWeb?{webSearch:true}:{};
+async function run(act,fn){if(busy[act])return;busy[act]=1;render(true);try{await fn()}catch(e){toast(why(e))}busy[act]=0;render(true)}
+const getNews=()=>run('getnews',async()=>{
+  if(!aiWeb)return toast('Web search is not available here.');
+  toast('Looking for new stories. This can take a minute.');
+  const l=st.follow.map(c=>`${c} (${CATS[c]})`).join(', ');
+  const r=await ai.json(`Search the web for today's most important news. Now: ${new Date().toString()}.
+Topics: ${l}. "bay" means the San Francisco Bay Area, California.
+Return only a JSON array of 12 to 16 stories, most important first, covering every topic. Use established news organizations and real article URLs from your search results, never a home page. Each item:
+{"c":"topic key","t":"headline in your own words, max 10 words, neutral","s":"two plain sentences in your own words saying what happened","src":"publisher","u":"https article URL","d":"ISO 8601 publish time, or YYYY-MM-DD if the time is unknown","k":["US ticker symbols directly involved, or empty"]}`,web());
+  const now=Date.now(),a=(Array.isArray(r)?r:r?.stories||[]).filter(n=>n&&CATS[n.c]&&typeof n.t==='string'&&typeof n.s==='string'&&/^https:\/\/[^/]+\/.+/.test(n.u||'')&&T(n)<now+DAY&&T(n)>now-10*DAY).map((n,i)=>({id:'w'+now.toString(36)+i,c:n.c,t:n.t.slice(0,140),s:n.s.slice(0,500),src:String(n.src||new URL(n.u).hostname).slice(0,40),u:n.u,d:String(n.d),k:(Array.isArray(n.k)?n.k:[]).map(k=>({BTC:'BTC-USD',ETH:'ETH-USD'}[k]||String(k)))}));
+  if(!a.length)return toast('No new stories came back. Try again.');
+  st.news=a;st.newsAt=now;save(false);V.at=0;toast(`${a.length} new stories`)});
+async function quotes(ids){
+  if(!aiWeb)return toast('Web search is not available here.');
+  toast('Checking prices. This can take a minute.');
+  const r=await ai.json(`Search the web for the latest price of each of these. Now: ${new Date().toString()}.
+${ids.map(i=>`${i}: ${INST.get(i).n}`).join('\n')}
+Return only a JSON array: {"s":"the id exactly as given","p":price as a number in US dollars (index level for indexes),"c":percent change on the day (24 hours for crypto) as a number,"at":"YYYY-MM-DD the price is from"}. Only include a price you found in the search results. Leave out anything you could not find. Never estimate.`,web());
+  let n=0,odd=0;const now=Date.now();
+  for(const x of Array.isArray(r)?r:[]){if(!ids.includes(x?.s))continue;const p=+x.p,c=+x.c,q=Q(x.s),b=INST.get(x.s);
+    if(!(p>0)||!isFinite(c)||Math.abs(c)>60||!/^\d{4}-\d\d-\d\d$/.test(x.at||'')||x.at<b.at||Date.parse(x.at)>now+DAY)continue;
+    if(p/q.p>1.6||p/q.p<.6){odd++;continue}                 /* too far from the last price to trust */
+    st.q[x.s]={p,c,at:x.at,t:now};n++}
+  for(const id of ids)if(st.alert[id]?.ack&&st.q[id]?.t===now)delete st.alert[id].ack;
+  if(n)st.qAt=now;save(false);toast(n?`${n} price${n>1?'s':''} updated`:odd?'The price found looked wrong, so it was not used.':'No newer prices found.')}
+let ctl=null;
+async function ask(prompt,btn){
+  ctl?.abort();ctl=new AbortController();const mineCtl=ctl,box=$('#aibox'),out=$('#aiout'),hint=$('#aihint'),src=$('#aisrc');
+  if(box)box.hidden=false;hint.hidden=false;hint.textContent='Reading up on this…';out.textContent='';src.textContent='';btn.disabled=true;
+  try{const r=await ai(prompt,{signal:ctl.signal,...web(),onText:({text})=>{if(!out.isConnected)return ctl.abort();if(text&&!/^Thinking/.test(text)){hint.hidden=true;out.textContent=text}}});
+    if(!out.isConnected)return;hint.hidden=true;out.textContent=r.text;
+    for(const s of(r.sources||[]).slice(0,5))if(/^https?:/.test(s.url)){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.rel='noopener';a.textContent=(s.title||s.url).slice(0,60);src.append(a)}
+    btn.hidden=true;
+  }catch(e){if(mineCtl.signal.aborted)return;hint.hidden=false;hint.textContent=why(e)}btn.disabled=false}
+const STYLE='Plain text only, no markdown, no bullet symbols. Short sentences. Neutral tone. If something is disputed, say who says what. Do not guess: if you are unsure, say so.';
+
+/* ---------- listen ---------- */
+const canTalk='speechSynthesis'in window&&'SpeechSynthesisUtterance'in window;let talking=false;
+function hush(){if(canTalk)speechSynthesis.cancel();talking=false}
+function talk(n){if(talking){hush();return render(true)}const u=new SpeechSynthesisUtterance(`${n.t}. ${n.s}`);u.onend=u.onerror=()=>{if(talking){talking=false;render(true)}};talking=true;speechSynthesis.speak(u);render(true)}
+
+/* ---------- routing ---------- */
+let route={name:'today',arg:''},lastTab='today';const pos={};
+function parse(){const h=location.hash.slice(1),i=h.indexOf('-');if(i>0){const k=h.slice(0,i),a=h.slice(i+1);if(k==='story')return{name:k,arg:a};if(k==='stock')return{name:k,arg:ORDER.find(x=>slug(x)===a)||''}}return{name:['today','news','markets','me','brief','signin'].includes(h)?h:'today',arg:''}}
+let old='';
+function go(){hush();ctl?.abort();pos[old]=scrollY;const was=old;old=location.hash;route=parse();
+  if(route.name==='brief'&&was!==old){brief();V.at=st.brief.done>=5?0:st.brief.done||0}
+  if(route.name==='story'&&byId(route.arg)&&!st.read[route.arg]){st.read[route.arg]=Date.now();const k=Object.keys(st.read);if(k.length>300)k.slice(0,100).forEach(x=>delete st.read[x]);save()}
+  if(['today','news','markets','me'].includes(route.name))lastTab=route.name;
+  render();scrollTo(0,['story','stock','brief','signin'].includes(route.name)?0:pos[old]||0)}
+function render(quiet){
+  if(quiet){const p=parse();if(p.arg!==route.arg)route=p;
+    const f=document.activeElement;if(f?.matches?.('#app input')&&f.id!=='q'&&f.id!=='mq')return;   /* never wipe a form being filled in */
+    if(f?.id==='q'){$('#list').innerHTML=newsList();return}if(f?.id==='mq'){if(loaded)$('#mlist').innerHTML=marketBody();return}
+    if($('#aiout')?.textContent||$('#aihint')?.textContent.startsWith('Reading'))return}
+  const cx=[...document.querySelectorAll('.chips')].map(c=>c.scrollLeft);
+  app.innerHTML=PAGE[route.name](route.arg);app.classList.toggle('enter',!quiet);
+  if(quiet)document.querySelectorAll('.chips').forEach((c,i)=>c.scrollLeft=cx[i]||0);
+  const cur=['today','news','markets','me'].includes(route.name)?route.name:route.name==='stock'?'markets':route.name==='story'?'news':route.name==='signin'?'me':'today';
+  $('#dock').innerHTML=route.name==='brief'&&(V.at??0)<brief().length?`<button data-act="prev">${ic('back')}Back</button><button class="go" data-act="nextstory">${V.at>=brief().length-1?'Finish':'Next story'}${ic('next')}</button>`
+   :[['today','home','Today'],['news','news','News'],['markets','chart','Markets'],['me','user','Me']].map(([k,i,l])=>`<a href="#${k}"${k===cur?' aria-current="page"':''}>${ic(i)}${l}</a>`).join('');
+  draw()}
+function look(){const d=st.theme==='dark'||(st.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';$('#themeColor').content=d?'#131016':'#F7F4EE';document.body.classList.toggle('big',st.size==='large')}
+let tt;function toast(m){clearTimeout(tt);const t=$('#toast');t.textContent=m;t.hidden=false;tt=setTimeout(()=>t.hidden=true,3600)}
+const flip=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
+const ACT={
+  back(v,b,e){if(history.length>1&&pos[old]!==undefined&&moved){e.preventDefault();history.back()}},
+  cat(v){V.cat=v;render(true)},tab(v){V.tab=v;render(true)},idx(v){V.idx=v;V.more=40;render(true)},sec(v){V.sec=v;V.more=40;render(true)},sort(v){V.sort=v;V.more=40;render(true)},mv(v){V.mv=v;render(true)},range(v){V.range=v;render(true)},more(){V.more+=60;render(true)},
+  theme(v){st.theme=v;save();look();render(true)},size(v){st.size=v;save();look();render(true)},
+  follow(v){const f=flip(st.follow,v);if(!f.length)return toast('Keep at least one topic.');st.follow=Object.keys(CATS).filter(c=>f.includes(c));st.brief={};V.cat='all';save();render(true)},
+  unmute(v){st.mute=st.mute.filter(m=>m!==v);st.brief={};save();render(true)},
+  savestory(){const n=byId(route.arg);if(st.saved[n.id]){delete st.saved[n.id];toast('Removed from saved')}else{st.saved[n.id]={...n,savedAt:Date.now()};toast('Saved')}save();render(true)},
+  watch(){const id=route.arg,on=st.watch.includes(id);st.watch=flip(st.watch,id);save();toast(on?`${sym(id)} removed`:`${sym(id)} added to your watchlist`);render(true)},
+  ackalert(v){st.alert[v].ack=1;save();render(true)},
+  nextstory(){V.at=(V.at??0)+1;st.brief.done=Math.max(st.brief.done||0,V.at);ctl?.abort();save();render();scrollTo(0,0)},
+  prev(){if(!V.at)return location.hash='today';V.at--;ctl?.abort();render();scrollTo(0,0)},again(){V.at=0;render();scrollTo(0,0)},
+  reload:()=>run('reload',async()=>{await load();toast(failed?'Could not refresh. Check your connection.':'Up to date')}),
+  getnews:getNews,getquotes:()=>run('getquotes',()=>quotes([...new Set(['^GSPC','^IXIC','^DJI','BTC-USD','ETH-USD',...st.watch,...Object.keys(st.hold)])].filter(i=>INST.has(i)).slice(0,24))),
+  getone(){const id=route.arg;run('getone',()=>quotes([id]))},
+  talk(){talk(byId(route.arg))},
+  explain(v,b){const n=byId(v);ask(`Give background on this news story for a busy reader, in under 170 words. Three short paragraphs, each starting with its label and a colon: "What led to this", "Why it matters", "What to watch".\nHeadline: ${n.t}\nSummary: ${n.s}\nPublisher: ${n.src}, ${n.d}\nToday: ${new Date().toDateString()}\n${STYLE}`,b)},
+  askstock(v,b){const q=Q(route.arg);ask(`In under 150 words, tell a beginner investor what has been happening with ${q.n} (${sym(route.arg)}) in the past two weeks, and what is coming up next, such as earnings. Two or three short paragraphs. Do not give advice, a price target or a buy or sell view.\nToday: ${new Date().toDateString()}\n${STYLE}`,b)}
+};
+let moved=0;
+document.addEventListener('click',e=>{if(e.target.closest('.dock a'))V.q=V.mq='';const b=e.target.closest('[data-act]');if(b)ACT[b.dataset.act]?.(b.dataset.v,b,e)});
+document.addEventListener('input',e=>{if(e.target.id==='q'){V.q=e.target.value;$('#list').innerHTML=newsList()}if(e.target.id==='mq'){V.mq=e.target.value;$('#mlist').innerHTML=marketBody()}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.form,num=i=>{const t=$(i).value.replace(/[$,\s]/g,'');if(!t)return null;const v=+t;return v>0&&isFinite(v)?v:NaN},id=route.arg;
+  if(f==='auth')return submitAuth();
+  if(f==='mute'){const w=$('#mw').value.trim();if(!w)return $('#mw').focus();if(!st.mute.includes(w))st.mute.push(w);st.brief={};document.activeElement.blur();save();return render(true)}
+  const[a,b]=f==='hold'?[num('#hn'),num('#hc')]:[num('#ah'),num('#al')];
+  if(Number.isNaN(a)||Number.isNaN(b))return toast('Enter a number above zero.');
+  if(f==='hold'){if(a){st.hold[id]={n:a,...(b?{c:b}:{})};if(!st.watch.includes(id))st.watch.push(id)}else delete st.hold[id];toast(a?'Shares saved':'Shares removed')}
+  else{if(a||b)st.alert[id]={...(a?{hi:a}:{}),...(b?{lo:b}:{})};else delete st.alert[id];toast(a||b?'Alert saved':'Alert removed')}
+  document.activeElement.blur();save();render(true)});
+addEventListener('hashchange',()=>{moved++;if(location.hash==='#me')cloud();go()});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',look);
+let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;draw()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(store&&st.u!==st.base)sync();return}sync();if(SITE&&Date.now()-gotAt>3e5)load()});
+setInterval(()=>{if(SITE&&!document.hidden&&Date.now()-gotAt>6e5&&!['story','signin','brief'].includes(route.name))load()},6e4);
+setInterval(()=>{if(route.name==='markets'&&!document.hidden){const s=$('.head .sub');if(s)s.textContent=clock()}},6e4);
+
+const GOOGLE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+/* ---------- account (Firebase). Loaded only when needed; the news never waits for it. ----------
+   These values identify the project and are safe to publish. Data lives at users/{uid} in the
+   field "brief". The other vLin apps use other fields of the same record. */
+const FIREBASE={apiKey:'AIzaSyD_CiPknKkEIpnDzDlQUPzX5N9OeJQyClY',authDomain:'vlin-630d0.firebaseapp.com',projectId:'vlin-630d0',storageBucket:'vlin-630d0.firebasestorage.app',messagingSenderId:'601965684490',appId:'1:601965684490:web:ad64b56a4abda6ce9ebcf3'};
+const SDK='https://www.gstatic.com/firebasejs/13.5.1/';
+let fb=null,session=null,user=null,acct='idle',opening=null,form='in',email='',authBusy=false;
+const FORMS={in:['Welcome back','Sign in'],up:['Create your account','Create account'],reset:['Reset your password','Email me a link']};
+function accountHtml(){
+  if(user)return`<div class="card" style="display:flex;align-items:center;gap:14px"><span class="badge">${ic('user')}</span><span class="grow" style="flex:1;min-width:0"><b class="clip" style="display:block">${esc(user.displayName||user.email)}</b><span class="sub">${synced==='denied'?'Sync is blocked by the database rules':synced==='waiting'?'Waiting for a connection':synced==='ok'?'Synced':'Syncing…'}</span></span><button class="link" data-act="signout">Sign out</button></div>`;
+  if(acct==='offline')return`<div class="card"><p class="sub">Sign-in did not load. Everything still works on this device.</p><button class="btn wide mt" data-act="retryauth">Try again</button></div>`;
+  return`<div class="card"><p class="sub mb">Keeps your watchlist, shares, alerts and saved stories on all your devices. The same account works in the other vLin apps.</p>${acct==='ready'?'<a class="btn main wide" href="#signin">Sign in or create account</a>':'<button class="btn wide" disabled>Checking your account…</button>'}</div>`}
+function paintAccount(){const a=$('#account');if(a)a.innerHTML=accountHtml()}
+function cloud(){
+  if(!SITE||session)return Promise.resolve();
+  return opening||=(async()=>{acct='loading';paintAccount();
+    try{const[a,u,f]=await Promise.all(['app','auth','firestore-lite'].map(n=>import(`${SDK}firebase-${n}.js`)));const app=a.initializeApp(FIREBASE);
+      session=u.getAuth(app);fb={...u,...f,db:f.getFirestore(app)};fb.onAuthStateChanged(session,onUser)}
+    catch{acct='offline';paintAccount()}finally{opening=null}})()}
+function onUser(u){
+  user=u;acct='ready';st.signedIn=!!u;synced='';
+  if(u&&st.owner&&st.owner!==u.uid){Object.assign(st,personal(structuredClone(DEFAULT)),{owner:'',base:0});V.at=0;render(true)}   /* someone else's data never mixes in */
+  persist();
+  if(u){const ref=fb.doc(fb.db,'users',u.uid);
+    store={owner:u.uid,async get(){return(await fb.getDoc(ref)).data()?.brief||null},set:v=>fb.setDoc(ref,{brief:v},{merge:true})};sync()}
+  else store=null;
+  if(route.name==='signin'&&u)location.hash='me';paintAccount()}
+const WRONG='Email or password is incorrect. If you signed up with Google, use that button.';
+const AERR={'invalid-credential':WRONG,'wrong-password':WRONG,'user-not-found':WRONG,'invalid-email':'Enter a valid email address.','email-already-in-use':'That email already has an account. Sign in instead.','weak-password':'Use a password with at least 6 characters.','password-does-not-meet-requirements':'Choose a stronger password.','user-disabled':'This account has been turned off.','too-many-requests':'Too many attempts. Wait a few minutes and try again.','network-request-failed':'No connection. Check your internet and try again.','popup-blocked':'Your browser blocked the Google window. Allow pop-ups and try again.','unauthorized-domain':'Sign-in is not set up for this web address yet.','operation-not-allowed':'This way of signing in is not turned on yet.'};
+const amsg=t=>{const e=$('#aerr');if(e)e.textContent=t;else if(t)toast(t)};
+async function authRun(work,done){
+  if(authBusy)return;if(!session){await cloud();if(!session)return amsg(AERR['network-request-failed'])}
+  authBusy=true;amsg('');try{await work();toast(done)}catch(e){const c=String(e?.code||'').replace('auth/','');if(!/popup-closed|cancelled-popup/.test(c))amsg(AERR[c]||'Something went wrong. Try again.')}authBusy=false}
+function submitAuth(){
+  email=$('#am').value.trim();const pw=$('#ap')?.value;
+  if(!email)return amsg('Enter your email address.');
+  if(form==='reset')return authRun(async()=>{try{await fb.sendPasswordResetEmail(session,email)}catch(e){if(e?.code!=='auth/user-not-found')throw e}},'If that email has an account, a reset link is on its way.');
+  if(!pw)return amsg('Enter your password.');
+  authRun(()=>(form==='up'?fb.createUserWithEmailAndPassword:fb.signInWithEmailAndPassword)(session,email,pw),form==='up'?'Account created':'Signed in')}
+Object.assign(ACT,{
+  google(){authRun(()=>{const p=new fb.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return fb.signInWithPopup(session,p)},'Signed in')},
+  authform(v){email=$('#am').value.trim();form=v;render()},retryauth(){cloud()},
+  signout(){authRun(async()=>{await sync();await fb.signOut(session)},'Signed out')}});
+addEventListener('online',()=>{if(user)sync();else if(st.signedIn||route.name==='me')cloud()});
+
+/* ---------- start ---------- */
+const start=d=>{if(d?.V)Object.assign(V,d.V);look();go();load();if(st.signedIn||['me','signin'].includes(route.name))cloud()};
+window.claude?.hot?.snapshot?.(()=>({V}));
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+(async()=>{
+  const use=window.claude?.use;if(!use)return;
+  use('sample').then(async s=>{if(!s)return;ai=s;try{aiWeb=!!(await s.limits()).webSearch}catch{}render(true)}).catch(()=>{});
+  try{const[db,u]=await Promise.all([use('db'),use('user')]);const id=db&&u&&await u.id();if(id){const ref=db.doc(`data/users/${id}/state`);store={async get(){const s=await ref.get();if(s.metadata?.fromCache)throw 0;return s.exists?s.data():null},set:v=>ref.set(v)};await sync()}}catch{}
+})();
+if(SITE&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

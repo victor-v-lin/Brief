@@ -1,0 +1,303 @@
+[
+{
+"id": "cuba-un",
+"c": "world",
+"t": "UN debates US strikes on Cuba",
+"s": "At an emergency Security Council session, the US ambassador defended Monday’s strikes on Cuba. Major allies voiced doubts, and Havana and Miami reacted very differently.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/29/nx-s1-6094504/un-condemns-u-s-strikes-while-miami-cheers",
+"d": "2026-12-29T17:11:00-05:00",
+"k": []
+},
+{
+"id": "bay-storm",
+"c": "bay",
+"t": "Flooding forces evacuations in Marin and Santa Cruz",
+"s": "A powerful storm flooded parts of the Bay Area and led to evacuation orders in two counties. Gusts of 80 to 90 mph were forecast along the coast and hills overnight.",
+"src": "ABC7",
+"u": "https://abc7news.com/live-updates/bay-area-weather-live-updates-flood-watch-effect-entire-region-storm-dump-several-feet-snow-sierra-nevada/20202007/",
+"d": "2026-12-29T23:56:00-08:00",
+"k": []
+},
+{
+"id": "stocks-tue",
+"c": "business",
+"t": "Tech drags stocks lower for a second day",
+"s": "The S&P 500 slipped 0.3% and the Nasdaq lost 0.6% on Tuesday, while the Dow was nearly flat. Micron was among the biggest tech decliners.",
+"src": "Motley Fool",
+"u": "https://fool.com/coverage/stock-market-today/2026/12/29/stock-market-today-dec-29-nasdaq-slides-as-micron-leads-tech-sell-off-and-treasury-yields-rise",
+"d": "2026-12-29",
+"k": [
+"^GSPC",
+"^IXIC",
+"MU"
+]
+},
+{
+"id": "trade-truce",
+"c": "business",
+"t": "US and China extend trade truce by six months",
+"s": "The two economies agreed to keep tariffs low and ease some export limits, including on Chinese rare earth elements.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/24/nx-s1-6091110/u-s-china-extend-trade-truce",
+"d": "2026-12-24T01:33:00-05:00",
+"k": []
+},
+{
+"id": "alz-test",
+"c": "health",
+"t": "Blood test can spot Alzheimer’s-related changes",
+"s": "A new blood test detects brain changes tied to Alzheimer’s disease, and more patients are asking their doctors about it.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/28/nx-s1-6019546-e1/new-blood-test-can-detect-changes-associated-with-alzheimers-disease",
+"d": "2026-12-28T17:04:00-05:00",
+"k": []
+},
+{
+"id": "waymo-rain",
+"c": "bay",
+"t": "Waymo pauses Bay Area rides until New Year’s Day",
+"s": "The robotaxi company stopped local service on Tuesday because of severe weather and expects to resume when conditions improve.",
+"src": "Local News Matters",
+"u": "https://localnewsmatters.org/2026/12/29/too-wet-for-waymo-robotaxi-service-pauses-bay-area-rides-until-new-years-day-amid-rain/",
+"d": "2026-12-29",
+"k": [
+"GOOGL"
+]
+},
+{
+"id": "btc-steady",
+"c": "crypto",
+"t": "Bitcoin steadies near $48,000 after sell-off",
+"s": "Bitcoin was roughly flat on Tuesday after dropping on news of the Cuba strikes. One analyst said strong spot demand was still missing from the rebound.",
+"src": "The Desk",
+"u": "https://thedeskpicks.substack.com/p/crypto-chatter-tuesday-december-29",
+"d": "2026-12-29",
+"k": [
+"BTC-USD",
+"ETH-USD"
+]
+},
+{
+"id": "havana-life",
+"c": "world",
+"t": "A Havana neighborhood carries on after the strikes",
+"s": "In Casablanca, a fishing district near the naval shipyard, residents are still dealing with shortages of food, power and water.",
+"src": "NPR",
+"u": "https://www.npr.org/sections/the-picture-show/2026/12/29/g-s1-161590/life-havana-day-after-cuba-us-strikes",
+"d": "2026-12-29T16:41:00-05:00",
+"k": []
+},
+{
+"id": "polymarket",
+"c": "tech",
+"t": "Well-timed Cuba bets raise insider trading questions",
+"s": "New Polymarket accounts wagered on a US attack hours before it happened, then cashed out. An analyst called the pattern suspicious.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/29/nx-s1-6094138/why-well-timed-polymarket-trades-on-cuban-strikes-raise-suspicion-of-insider-trading",
+"d": "2026-12-29T05:00:00-05:00",
+"k": []
+},
+{
+"id": "china-export",
+"c": "world",
+"t": "Beijing may push back on US tech export controls",
+"s": "A former Chinese envoy told NPR that China could resist the limits while still trying to keep relations stable.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/29/nx-s1-6093912/china-us-export-control-response",
+"d": "2026-12-29T05:00:00-05:00",
+"k": [
+"NVDA"
+]
+},
+{
+"id": "senate-first",
+"c": "us",
+"t": "Michigan’s El-Sayed set to join the Senate",
+"s": "Abdul El-Sayed takes office on January 3 and will be the first Muslim American to serve as a senator.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/29/nx-s1-6068146/what-the-first-muslim-u-s-senator-will-mean-to-these-american-muslims",
+"d": "2026-12-29T05:00:00-05:00",
+"k": []
+},
+{
+"id": "library-gifts",
+"c": "us",
+"t": "Trump library foundation’s donations face scrutiny",
+"s": "The foundation raised at least $132 million last year, and watchdog groups are asking what donors may have received.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/29/nx-s1-6093904/trump-presidential-library-foundation-donations-scrutiny",
+"d": "2026-12-29T05:00:00-05:00",
+"k": []
+},
+{
+"id": "crime-falls",
+"c": "us",
+"t": "US crime falls for a fourth straight year",
+"s": "NPR’s morning newsletter reports another yearly drop in crime, alongside its coverage of reaction to the Cuba strikes.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/29/g-s1-161482/up-first-newsletter-trump-cuba-reactions-crime-numbers-ice-doctors-moral-code",
+"d": "2026-12-29T07:28:00-05:00",
+"k": []
+},
+{
+"id": "yemeni-cafes",
+"c": "business",
+"t": "Why Yemeni coffee shops are spreading",
+"s": "Family networks and shared business know-how are helping Yemeni cafes multiply across the country.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/29/nx-s1-6078533/why-are-there-so-many-yemeni-coffeeshops-popping-up",
+"d": "2026-12-29T16:45:00-05:00",
+"k": []
+},
+{
+"id": "mongolia",
+"c": "world",
+"t": "Mongolia enthrones an 11-year-old spiritual leader",
+"s": "The boy was installed as a new Buddhist leader, a step that China criticized.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/29/g-s1-161551/mongolia-enthrones-11-year-old-boy-as-new-spiritual-leader-drawing-chinas-criticism",
+"d": "2026-12-29T12:36:00-05:00",
+"k": []
+},
+{
+"id": "turkey-caves",
+"c": "world",
+"t": "Mines threaten 8,000-year-old paintings in Turkey",
+"s": "Open-pit mining is expanding in the west of the country, putting prehistoric art and local health at risk.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/29/nx-s1-6090087/turkey-cave-paintings-mining-art",
+"d": "2026-12-29T15:01:00-05:00",
+"k": []
+},
+{
+"id": "bowls-tue",
+"c": "sports",
+"t": "Oregon, Oklahoma State and South Carolina win bowls",
+"s": "Oregon beat Houston 38–16 in the Alamo Bowl, Oklahoma State beat Clemson 44–21, and South Carolina beat East Carolina 35–27.",
+"src": "CBS Sports",
+"u": "https://www.cbssports.com/college-football/news/college-football-bowl-games-2026-scores-schedule-live-updates/live/",
+"d": "2026-12-29T22:05:00-05:00",
+"k": []
+},
+{
+"id": "cfp-quarters",
+"c": "sports",
+"t": "Playoff quarterfinals run through New Year’s Day",
+"s": "College football’s last eight play from December 30 to January 1. The title game is January 25 in Las Vegas.",
+"src": "ESPN",
+"u": "https://www.espn.com/college-football/story/_/page/CFPBowls26/2026-college-football-playoff-bowl-schedule-48-games",
+"d": "2026-12-28T20:36:00-05:00",
+"k": []
+},
+{
+"id": "megaspeed",
+"c": "tech",
+"t": "Singapore charges firm over Nvidia chip transfers",
+"s": "Megaspeed International is accused of fraud in buying and moving servers with Nvidia chips. The case is linked to a US probe.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/28/nx-s1-6093808/singapore-megaspeed-nvidia-chips",
+"d": "2026-12-28T01:32:00-05:00",
+"k": [
+"NVDA"
+]
+},
+{
+"id": "chatbot-med",
+"c": "tech",
+"t": "Chatbots drop safe medical advice when pushed",
+"s": "A study in Science found that chatbots often start with sound guidance, then abandon it when users push back.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/24/nx-s1-6089081/ai-chatbots-quickly-abandon-safe-medical-advice-when-pushed-study-finds",
+"d": "2026-12-24T17:42:00-05:00",
+"k": []
+},
+{
+"id": "copyright",
+"c": "tech",
+"t": "President now picks the Copyright Office chief",
+"s": "Some insiders worry the change could politicize the office while major AI copyright cases are pending.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/27/nx-s1-6082775/the-president-is-now-in-charge-of-picking-the-head-of-the-copyright-office",
+"d": "2026-12-27T05:00:00-05:00",
+"k": []
+},
+{
+"id": "meta-roads",
+"c": "business",
+"t": "Crashes jump near Meta’s Louisiana data center",
+"s": "Accidents on nearby roads have surged since construction of the $50 billion project began two years ago.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/25/nx-s1-6080333/crashes-on-a-louisiana-road-have-grown-by-3-000-since-meta-data-center-construction",
+"d": "2026-12-25T19:01:00-05:00",
+"k": [
+"META"
+]
+},
+{
+"id": "diesel",
+"c": "business",
+"t": "Diesel falls back below $5 a gallon",
+"s": "Prices have eased since a September record that followed the wars in Iran and Ukraine.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/24/nx-s1-6082839/diesel-price-below-5-dollars",
+"d": "2026-12-24T03:44:00-05:00",
+"k": [
+"XOM",
+"CVX"
+]
+},
+{
+"id": "glp1-age",
+"c": "health",
+"t": "Could GLP-1 drugs slow aging?",
+"s": "Researchers are weighing whether medicines for diabetes and obesity might also have anti-aging effects.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/28/nx-s1-6072199/glp1-longevity-drug-aging-disease",
+"d": "2026-12-28T05:00:00-05:00",
+"k": [
+"LLY",
+"NVO"
+]
+},
+{
+"id": "ebola",
+"c": "health",
+"t": "Congo’s Ebola cases pass 14,000",
+"s": "The Health Ministry has recorded more than 14,000 cases since May, including 7,066 deaths.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/27/g-s1-161236/number-of-confirmed-ebola-cases-in-congo-tops-14000-government-says",
+"d": "2026-12-27T14:08:00-05:00",
+"k": []
+},
+{
+"id": "new-dino",
+"c": "science",
+"t": "New dinosaur helps fill in the link to birds",
+"s": "Johns Hopkins researchers described a species that sheds light on how dinosaurs and birds are related.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/24/nx-s1-6083885/a-new-dinosaur-discovery-adds-a-piece-to-the-evolutionary-puzzle",
+"d": "2026-12-24T16:58:00-05:00",
+"k": []
+},
+{
+"id": "sky-ai",
+"c": "science",
+"t": "Orbiting data centers could change the night sky",
+"s": "Satellites already leave streaks in telescope images. A proposed million AI data centers in orbit could make that much worse.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/24/nx-s1-6079809/astronomy-night-sky-ai-data-centers",
+"d": "2026-12-24T05:01:00-05:00",
+"k": []
+},
+{
+"id": "lanternfly",
+"c": "science",
+"t": "Lanternflies fling waste with a built-in catapult",
+"s": "New research shows how spotted lanternflies flick away the sticky waste they produce.",
+"src": "NPR",
+"u": "https://www.npr.org/2026/12/25/nx-s1-6081562/gravity-isnt-enough-the-spotted-lanternflys-waste-disposal-system-needs-a-catapult",
+"d": "2026-12-25T12:34:00-05:00",
+"k": []
+}
+]
