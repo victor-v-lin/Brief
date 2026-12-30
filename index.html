@@ -116,7 +116,6 @@ input::placeholder{color:var(--muted);opacity:1}
 .src{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:.88em}.src a{min-height:36px;display:inline-flex;align-items:center}
 .alert{background:var(--gold-soft);color:var(--gold);border-radius:20px;padding:14px 16px;display:flex;gap:12px;align-items:center;font-weight:600;margin-bottom:12px}
 .alert span{flex:1}
-.tv{padding:14px;overflow:hidden}.tv iframe{max-width:100%}
 .full{font:400 1.12em/1.65 var(--serif);margin-top:18px;overflow-wrap:break-word}.full p,.full ul,.full ol,.full blockquote{margin:0 0 1em}.full h2,.full h3{font:700 1.18em/1.3 var(--serif);margin:1.5em 0 .5em}.full blockquote{border-left:3px solid var(--main);padding-left:16px}.full li{margin-bottom:.4em}
 .tag{color:var(--main);font-weight:600}
 .hero span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
@@ -219,7 +218,7 @@ async function finn(ids,force){
     const x=await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(id)}&token=${encodeURIComponent(st.key)}`);if(x.status===401||x.status===403)keyBad=true;if(!x.ok)return;
     const q=await x.json();if(q.c>0&&q.t>0){Object.assign(INST.get(id),{p:q.c,c:q.dp??0,at:new Date(q.t*1e3).toLocaleDateString('en-CA',{timeZone:'America/New_York'}),fin:q.t*1e3});n++}}catch{}}));
   if(n)render(true);return n}
-const mineIds=()=>[...new Set([...st.watch,...Object.keys(st.hold),...Object.keys(st.alert)])];
+const mineIds=()=>[...new Set(['SPY','QQQ','DIA','IWM',...st.watch,...Object.keys(st.hold),...Object.keys(st.alert)])];
 /* Coin prices come straight from Coinbase, so they are current each time. */
 async function coins(){
   await Promise.all(ORDER.filter(i=>INST.get(i).k==='crypto').map(async id=>{try{const d=await one(`https://api.exchange.coinbase.com/products/${id}/stats`),p=+d.last,o=+d.open;if(p>0&&o>0)Object.assign(INST.get(id),{p,c:100*(p/o-1),live:Date.now(),at:new Date().toISOString().slice(0,10)})}catch{}}));render(true)}
@@ -278,26 +277,15 @@ const slug=id=>id.replace(/[^A-Za-z0-9]/g,'_');
 function tradeDay(){const n=new Date(),d=n.toLocaleDateString('en-CA',{timeZone:'America/New_York'}),[h,m]=n.toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'}).split(':').map(Number);
   const on=x=>![0,6].includes(new Date(x+'T12:00Z').getUTCDay())&&!HOL.includes(x);let x=h*60+m>=570?d:new Date(+new Date(d+'T12:00Z')-DAY).toISOString().slice(0,10);while(!on(x))x=new Date(+new Date(x+'T12:00Z')-DAY).toISOString().slice(0,10);return x}
 
-/* ---------- TradingView widgets, website only ---------- */
-let tvOff=false;const TV=()=>SITE&&!tvOff;
-const TVI={'^GSPC':'FOREXCOM:SPXUSD','^IXIC':'FOREXCOM:NSXUSD','^DJI':'FOREXCOM:DJI'};
-const tvSym=id=>{const q=INST.get(id);return!q?'':TVI[id]||(q.k==='fund'?(id==='QQQ'?'NASDAQ:':'AMEX:')+id:q.k==='stock'?(q.f&4?'NASDAQ:':'NYSE:')+id:'')};
-const TVW={
-  tape:()=>['ticker-tape',{symbols:[['FOREXCOM:SPXUSD','S&P 500'],['FOREXCOM:NSXUSD','Nasdaq 100'],['FOREXCOM:DJI','Dow Jones'],['COINBASE:BTCUSD','Bitcoin'],['COINBASE:ETHUSD','Ethereum']].map(([proName,title])=>({proName,title})),showSymbolLogo:false,isTransparent:true,displayMode:'compact'},46],
-  hot:()=>['hotlists',{exchange:'US',dateRange:'1D',showChart:false,isTransparent:true,showSymbolLogo:true,width:'100%',height:520},520],
-  chart:a=>['symbol-overview',{symbols:[[a.split(':')[1],a+'|3M']],chartOnly:false,width:'100%',height:340,showVolume:false,showMA:false,hideDateRanges:false,hideMarketStatus:false,hideSymbolLogo:true,scalePosition:'right',scaleMode:'Normal',fontSize:'12',noTimeScale:false,valuesTracking:'1',changeMode:'price-and-percent',chartType:'area',isTransparent:true,dateRanges:['1m|30','3m|60','12m|1D','60m|1W','all|1M'],lineWidth:2,lineColor:'#7B5A99',topColor:'rgba(123,90,153,.22)',bottomColor:'rgba(123,90,153,0)'},340]};
-const tv=(kind,arg='',href='https://www.tradingview.com/')=>`<section class="card tv" id="tv-${kind}-${slug(arg)}-${document.documentElement.dataset.theme}" data-tv="${kind}" data-a="${esc(arg)}" style="min-height:${TVW[kind](arg||':')[2]+50}px"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div><p class="fine" style="margin:6px 0 0"><a href="${href}" target="_blank" rel="noopener nofollow">Delayed quotes by TradingView</a></p></section>`;
-function widgets(){document.querySelectorAll('[data-tv]:not([data-on])').forEach(e=>{e.dataset.on=1;const[n,c]=TVW[e.dataset.tv](e.dataset.a),x=document.createElement('script');x.src=`https://s3.tradingview.com/external-embedding/embed-widget-${n}.js`;x.async=true;x.textContent=JSON.stringify({...c,colorTheme:document.documentElement.dataset.theme,locale:'en'});x.onerror=lost;e.firstElementChild.append(x);setTimeout(()=>{if(e.isConnected&&!e.querySelector('iframe'))lost()},9000)})}
-/* A content blocker or a bad connection: show the saved numbers and charts instead. */
-function lost(){if(!tvOff){tvOff=true;render(true)}}
-
 /* ---------- pieces ---------- */
 const storyRow=n=>`<a class="row story${st.read[n.id]?' read':''}" href="#story-${esc(n.id)}"><span class="grow"><b>${esc(n.t)}</b><span class="sub">${esc(CATS[n.c]||'News')} · ${esc(n.src)} · ${esc(ago(n.d))}${n.f?` · <span class="tag">Full story</span>`:''}</span></span>${st.saved[n.id]?`<span style="color:var(--gold)">${ic('mark')}</span>`:''}</a>`;
 function spark(id){const s=series(id,30);if(s.length<3)return'<span class="spark"></span>';const v=s.map(x=>x[1]),a=Math.min(...v),b=Math.max(...v),x0=s[0][0],w=s.at(-1)[0]-x0;
   return`<svg class="spark ${cls(v.at(-1)-v[0])}" viewBox="0 0 62 28" role="img" aria-label="30-day trend"><path d="M${s.map(p=>`${((p[0]-x0)/w*62).toFixed(1)} ${(26-(p[1]-a)/((b-a)||1)*24).toFixed(1)}`).join('L')}"/></svg>`}
 function instRow(id,c,note){const q=Q(id);if(!q)return'';const old=q.k!=='crypto'&&!q.web&&q.at<tradeDay(),v=c===undefined?q.c:c;
   return`<a class="row" href="#stock-${slug(id)}"><span class="grow"><b class="clip">${esc(sym(id))}</b><span class="sub clip">${esc(note||(q.k==='index'?'Index':q.n))}${old?` · ${md(q.at)}`:''}</span></span>${spark(id)}<span class="num"><b>${money(q.p,q.k)}</b><span class="sub ${cls(v)}">${pct(v)}</span></span></a>`}
-const tile=id=>{const q=Q(id);return q?`<a class="tile" href="#stock-${slug(id)}"><span class="clip">${esc(q.n.replace(' Composite',''))}</span><b>${q.p.toLocaleString('en-US',{maximumFractionDigits:q.p>=1000?0:2})}</b><em class="${cls(q.c)}">${pct(q.c)}</em></a>`:''};
+/* The website has no free source for the indexes themselves, so it shows the funds that follow them. */
+const TOP=SITE?['SPY','QQQ','BTC-USD']:['^GSPC','^IXIC','^DJI'],FUND={SPY:'S&P 500 fund',QQQ:'Nasdaq fund',DIA:'Dow fund',IWM:'Small caps'};
+const tile=id=>{const q=Q(id);if(!q)return'';const old=q.k!=='crypto'&&!q.web&&q.at<tradeDay();return`<a class="tile" href="#stock-${slug(id)}"><span class="clip">${esc((SITE&&FUND[id])||q.n.replace(' Composite',''))}</span><b>${q.p.toLocaleString('en-US',{maximumFractionDigits:q.p>=1000?0:2})}</b><em class="${cls(q.c)}">${pct(q.c)}</em>${old?`<span>${md(q.at)}</span>`:''}</a>`};
 const seg=(name,val,opts)=>`<div class="seg" role="group" aria-label="${name}">${opts.map(([v,l])=>`<button data-act="${name}" data-v="${v}" aria-pressed="${v===val}">${l}</button>`).join('')}</div>`;
 const chips=(name,val,opts)=>`<div class="chips" role="group" aria-label="${name}">${opts.map(([v,l])=>`<button class="chip" data-act="${name}" data-v="${v}" aria-pressed="${v===val}">${l}</button>`).join('')}</div>`;
 const head=(t,s,acts='')=>`<header class="head"><div><h1>${t}</h1><p class="sub">${s}</p></div><div class="acts">${acts}</div></header>`;
@@ -322,8 +310,8 @@ today(){
   const h=new Date().getHours(),b=brief(),done=Math.min(st.brief.done||0,b.length),n=b[Math.min(done,b.length-1)],hits=alerts();
   return head(h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening',new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),(ai?rnd('getnews','sync','Get the latest news'):SITE?rnd('reload','sync','Refresh'):'')+logo)
   +hits.map(a=>`<div class="alert">${ic('bell')}<span>${esc(a.text)}</span><button data-act="ackalert" data-v="${esc(a.id)}" aria-label="Dismiss alert" style="width:44px;height:44px;display:grid;place-items:center">${ic('x')}</button></div>`).join('')
-  +(b.length?`<a class="hero" href="#brief"><small>${done>=b.length?'DAILY BRIEF · DONE':`DAILY BRIEF · ${done+1} OF ${b.length}`}</small><strong>${done>=b.length?'You’re caught up':esc(n.t)}</strong><span>${done>=b.length?'That was today’s brief. Tap to read it again.':esc(n.s)}</span><div class="bar"><i style="width:${100*done/b.length}%"></i></div></a>`:`<div class="card empty"><b>${failed?'Stories did not load':'Nothing to show yet'}</b>${failed?'Check your connection, then reopen Brief.':'Follow more topics under Me.'}</div>`)
-  +`<h2>Markets</h2>`+(TV()?'':loaded?`<div class="tiles">${['^GSPC','^IXIC','^DJI'].map(tile).join('')}</div>`:failed?broke:wait)+(TV()?tv('tape'):'')
+  +(b.length?`<a class="hero" href="#brief"><small>${done>=b.length?'DAILY BRIEF · DONE':`DAILY BRIEF · ${done+1} OF ${b.length}`}</small><strong>${done>=b.length?'You’re caught up':esc(n.t)}</strong><span>${done>=b.length?'That was today’s brief. Tap to read it again.':esc(n.s)}</span><div class="bar"><i style="width:${100*done/b.length}%"></i></div></a>`:!NEWS.length&&!failed?'<div class="card empty">Loading your brief…</div>':`<div class="card empty"><b>${failed?'Stories did not load':'Nothing to show yet'}</b>${failed?'Check your connection, then reopen Brief.':'Follow more topics under Me.'}</div>`)
+  +`<h2>Markets</h2>`+(loaded?`<div class="tiles">${TOP.map(tile).join('')}</div>`:failed?broke:wait)
   +(loaded&&st.watch.length?`<div class="two"><h2>Watchlist</h2><a class="link" href="#markets">See all</a></div>${st.watch.filter(i=>i[0]!=='^').slice(0,4).map(i=>instRow(i)).join('')}`:'')
   +`<div class="two"><h2>More stories</h2><a class="link" href="#news">See all</a></div>`+mine().filter(s=>!b.some(x=>x.u===s.u)).slice(0,6).map(storyRow).join('')
   +`<p class="fine">${st.newsAt?`Updated from the web ${ago(new Date(st.newsAt).toISOString())}.`:M.news?`Stories updated ${hm(M.news)}.`:''} Summaries are short. Open the source for the full report.</p>`},
@@ -335,7 +323,7 @@ brief(){
 story(id){const n=byId(id);if(!n)return head('Story','Not available any more',backTo('news','Back'));
   const rel=stories().filter(s=>s.id!==n.id&&okStory(s)&&(s.c===n.c||s.k?.some(k=>n.k?.includes(k)))).slice(0,3);
   return`<header class="head"><div>${backTo('news','Back')}</div><div class="acts">${canTalk?rnd('talk',talking?'stop':'play',talking?'Stop listening':'Listen'):''}${rnd('savestory','mark','Save story',st.saved[id])}</div></header>`+article(n,true)+(rel.length?`<h2>Related</h2>${rel.map(storyRow).join('')}`:'')},
-news(){return head('News',`${mine().length} stories in your topics`,(ai?rnd('getnews','sync','Get the latest news'):SITE?rnd('reload','sync','Refresh'):''))
+news(){return head('News',`${NEWS.length||st.news.length?`${mine().length} stories in your topics`:'Getting the latest'}`,(ai?rnd('getnews','sync','Get the latest news'):SITE?rnd('reload','sync','Refresh'):''))
   +`<label class="search">${ic('find')}<input id="q" type="search" placeholder="Search stories" aria-label="Search stories" autocomplete="off" value="${esc(V.q)}"></label>`
   +chips('cat',V.cat,[['all','For you'],...(stories().some(n=>n.f)?[['full','Full stories']]:[]),['saved','Saved'],...st.follow.map(c=>[c,CATS[c]])])+`<div id="list">${newsList()}</div>`},
 markets(){
@@ -347,12 +335,12 @@ stock(id){
   const on=st.watch.includes(id),h=st.hold[id]||{},al=st.alert[id]||{},days=RANGE[V.range],s=series(id,days),c=s.length>1?100*(s.at(-1)[1]/s[0][1]-1):null;
   const y=series(id,366).map(x=>x[1]),y1=change(id,366),sp=change('^GSPC',366),full=HIST.get(id)?.[0]<45,key=q.n.replace(/ (Class|Inc|Corp|Holdings|Group).*$/,'');
   const nw=stories().filter(n=>n.k?.includes(id)||(q.k==='stock'&&key.length>3&&n.t.includes(key.split(' ')[0])&&n.t.includes(key))).slice(0,3);
-  const fl=q.f||0,rows=[[SITE?`Highest close, year to ${md(M.stocks)}`:'Highest close, 1 year',y.length>1&&full?money(Math.max(...y),q.k):0],[SITE?`Lowest close, year to ${md(M.stocks)}`:'Lowest close, 1 year',y.length>1&&full?money(Math.min(...y),q.k):0],['Change, 1 year',(!SITE||q.fin||q.live)&&full&&y1!=null?pct(y1):0],[id==='^GSPC'?'':'S&amp;P 500 change, 1 year',!SITE&&id!=='^GSPC'&&sp!=null?pct(sp):0],[`Market value, ${md(M.stocks)}`,q.m?big(q.m):0],[`Volume, ${md(M.rest)}`,q.v?vol(q.v):0],['Sector',q.x!=null?SECT[q.x]:0],['Listed in',[fl&2&&'Dow',fl&1&&'S&P 500',fl&4&&'Nasdaq'].filter(Boolean).join(', ')||(q.k==='stock'?'NYSE':0)]].filter(r=>r[1]);
+  const fl=q.f||0,rows=[[SITE?`Highest close, year to ${md(M.stocks)}`:'Highest close, 1 year',y.length>1&&full?money(Math.max(...y),q.k):0],[SITE?`Lowest close, year to ${md(M.stocks)}`:'Lowest close, 1 year',y.length>1&&full?money(Math.min(...y),q.k):0],['Change, 1 year',full&&y1!=null?pct(y1):0],[id==='^GSPC'?'':SITE?`S&amp;P 500, year to ${md(M.stocks)}`:'S&amp;P 500 change, 1 year',id!=='^GSPC'&&sp!=null?pct(sp):0],[`Market value, ${md(M.stocks)}`,q.m?big(q.m):0],[`Volume, ${md(M.rest)}`,q.v?vol(q.v):0],['Sector',q.x!=null?SECT[q.x]:0],['Listed in',[fl&2&&'Dow',fl&1&&'S&P 500',fl&4&&'Nasdaq'].filter(Boolean).join(', ')||(q.k==='stock'?'NYSE':0)]].filter(r=>r[1]);
   return`<header class="head"><div>${backTo('markets','Back')}</div><div class="acts">${ai&&q.k?rnd('getone','sync','Get the latest price'):''}${rnd('watch','star',on?'Remove from watchlist':'Add to watchlist',on)}</div></header>
   <h1>${esc(q.k==='index'?q.n:sym(id))}</h1><p class="sub mb">${esc(q.k==='index'?'Index':q.n)}</p>
-  ${TV()&&tvSym(id)?tv('chart',tvSym(id),`https://www.tradingview.com/symbols/${tvSym(id).replace(':','-').replace(/^AMEX/,'AMEX')}/`):''}${TV()&&tvSym(id)&&!q.fin?'':`<div class="card"${TV()&&tvSym(id)?' style="margin-top:12px"':''}><div class="price">${money(q.p,q.k)}</div><p id="cap" class="${cls(q.c)}" style="font-weight:600">${pct(q.c)} <span class="sub">${q.k==='crypto'?'24 hours':'on the day'}</span></p>
-  ${TV()&&tvSym(id)?'':s.length>1?`<svg id="chart" class="chart ${cls(c)}" role="img" aria-label="${esc(sym(id))} price over ${V.range}, ${pct(c)}"></svg><p class="sub mb" id="scrub">${V.range}: <b class="${cls(c)}">${pct(c)}</b></p>${seg('range',V.range,Object.keys(RANGE).map(r=>[r,r]))}`:`<p class="sub mt">${HIST.size<100?'Loading the chart…':'No price history for this one.'}</p>`}
-  <p class="fine" style="margin:12px 0 0">${esc(asOf(q))}</p></div>`}
+  <div class="card"><div class="price">${money(q.p,q.k)}</div><p id="cap" class="${cls(q.c)}" style="font-weight:600">${pct(q.c)} <span class="sub">${q.k==='crypto'?'24 hours':'on the day'}</span></p>
+  ${s.length>1?`<svg id="chart" class="chart ${cls(c)}" role="img" aria-label="${esc(sym(id))} price over ${V.range}, ${pct(c)}"></svg><p class="sub mb" id="scrub">${V.range}: <b class="${cls(c)}">${pct(c)}</b></p>${seg('range',V.range,Object.keys(RANGE).map(r=>[r,r]))}`:`<p class="sub mt">${HIST.size<100?'Loading the chart…':'No price history for this one.'}</p>`}
+  <p class="fine" style="margin:12px 0 0">${esc(asOf(q))}${SITE&&!st.key&&q.k!=='crypto'?' · <a href="#prices">Get current prices</a>':''}</p></div>
   <h2>Key facts</h2><div class="card" style="padding:8px 20px"><div class="stats">${rows.map(r=>`<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div></div>
   ${ai?`<h2>What’s going on</h2><div class="card"><p class="sub" id="aihint">A short read on recent news, with sources.</p><div class="ai" id="aiout"></div><div class="src" id="aisrc"></div><button class="btn wide mt" data-act="askstock">Catch me up on ${esc(sym(id))}</button></div>`:''}
   ${q.k==='index'?'':`<h2>Your shares</h2><form class="card" data-form="hold">${h.n?`<div class="two mb"><span><b style="font-size:1.3em">${money(h.n*q.p)}</b>${q.k!=='crypto'&&q.at<tradeDay()&&!q.web?` <span class="sub">at ${md(q.at)} price</span>`:''}</span>${h.c?`<b class="${cls(q.p-h.c)}">${money(h.n*(q.p-h.c))} (${pct(100*(q.p/h.c-1))})</b>`:''}</div>`:''}<div class="fields"><label class="field">${q.k==='crypto'?'Amount':'Shares'}<input id="hn" inputmode="decimal" placeholder="0" value="${h.n??''}"></label><label class="field">Average cost<input id="hc" inputmode="decimal" placeholder="$" value="${h.c??''}"></label></div><button class="btn wide mt">Save</button></form>`}
@@ -367,8 +355,8 @@ me(){
   <div class="two"><h2>Saved stories</h2></div>${sv.length?sv.sort((a,b)=>b.savedAt-a.savedAt).map(storyRow).join(''):'<div class="card sub">Tap the bookmark on a story to keep it here.</div>'}
   <h2>Settings</h2><div class="card"><div class="setting"><span>Appearance</span>${seg('theme',st.theme,[['auto','Auto'],['light','Light'],['dark','Dark']])}</div><div class="setting"><span>Text size</span>${seg('size',st.size,[['normal','Normal'],['large','Large']])}</div>${SITE?`<div class="setting"><span>Current prices</span><a class="link" href="#prices">${!st.key?'Turn on':keyBad?'Check key':'On'}</a></div>`:''}</div>
   <h2>More from vLin</h2>${VLIN_APPS.map(a=>`<a class="row" href="${a.url}" target="_blank" rel="noopener">${appIcon(a)}<span class="grow"><b>${a.name}</b><span class="sub">${a.about}</span></span>${ic('next')}</a>`).join('')}
-  <p class="fine">${SITE?`Charts and movers: TradingView. Coins: Coinbase. Your list: Finnhub, once turned on. The company list, facts and prices with a date on them are a saved copy from ${md(M.stocks)}${M.rest<M.stocks?` (smaller companies ${md(M.rest)})`:''}.`:`Prices: Nasdaq, Yahoo Finance and Coinbase. The largest companies, funds and indexes are ${md(M.stocks)} closes. Other stocks are ${md(M.rest)}.`} Index membership can lag recent changes. For information only, not investment advice.</p><p class="fine">Brief by vLin · © 2026</p>`},
-prices(){return head('Current prices','For your watchlist, shares and alerts',backTo('me','Back'))+`<div class="card"><p>Charts are already current. To update the numbers in your own list, add a free key from Finnhub, a market data service.</p><p class="mt"><a href="https://finnhub.io/register" target="_blank" rel="noopener">Get a free key at finnhub.io</a>, copy the API key from your dashboard, then paste it here.</p>
+  <p class="fine">${SITE?`Coins: Coinbase. Stocks and funds: Finnhub, once you turn on current prices. Charts, facts and prices with a date on them are a saved copy from ${md(M.stocks)}${M.rest<M.stocks?` (smaller companies ${md(M.rest)})`:''}.`:`Prices: Nasdaq, Yahoo Finance and Coinbase. The largest companies, funds and indexes are ${md(M.stocks)} closes. Other stocks are ${md(M.rest)}.`} Index membership can lag recent changes. For information only, not investment advice.</p><p class="fine">Brief by vLin · © 2026</p>`},
+prices(){return head('Current prices','For stocks, funds and alerts',backTo('me','Back'))+`<div class="card"><p>Coin prices are already current. For stocks and funds, add a free key from Finnhub, a market data service.</p><p class="mt"><a href="https://finnhub.io/register" target="_blank" rel="noopener">Get a free key at finnhub.io</a>, copy the API key from your dashboard, then paste it here.</p>
   <form data-form="key" class="mt"><label class="field" style="display:block">Finnhub API key<input id="fk" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${st.key?'Saved. Paste a new one to replace it':''}"></label><button class="btn main wide mt">Save key</button></form>${st.key?'<button class="btn wide mt" data-act="dropkey">Remove key</button>':''}<p class="fine" style="margin:14px 0 0">The key stays in this browser. It is sent only to Finnhub, and it does not sync to your account, so add it on each device.</p></div>`},
 signin(){
   const[t,b]=FORMS[form],sw=(v,l)=>`<button type="button" class="link" data-act="authform" data-v="${v}">${l}</button>`;
@@ -400,7 +388,8 @@ function article(n,page){
 function newsList(){
   const q=V.q.trim().toLowerCase();let l=V.cat==='saved'?Object.values(st.saved):V.cat==='all'?(q?stories().filter(okStory):mine()):V.cat==='full'?mine().filter(n=>n.f):mine().filter(n=>n.c===V.cat);
   if(q)l=l.filter(n=>`${n.t} ${n.s} ${n.src} ${CATS[n.c]}`.toLowerCase().includes(q));
-  l=[...l].sort((a,b)=>T(b)-T(a));
+  if(V.cat!=='all'||q)l=[...l].sort((a,b)=>T(b)-T(a));   /* For you keeps the mixed order, one topic after another */
+  if(!l.length&&!NEWS.length&&!failed&&V.cat!=='saved')return'<div class="empty">Loading stories…</div>';
   return l.length?l.map(storyRow).join(''):`<div class="empty"><b>${V.cat==='saved'&&!q?'No saved stories':'No matches'}</b>${V.cat==='saved'&&!q?'Tap the bookmark on a story to keep it.':'Try a different word or topic.'}</div>`}
 const ALSO={google:'alphabet',facebook:'meta platforms',instagram:'meta platforms',youtube:'alphabet','s&p':'s&p 500',dow:'dow jones',btc:'bitcoin',ether:'ethereum',gold:'spdr gold shares'};
 function find(q){
@@ -414,13 +403,16 @@ function marketBody(){
   if(V.tab==='watch'){
     const h=Object.entries(st.hold).filter(([i,x])=>x.n&&Q(i));let v=0,c=0,vc=0,d=0;
     for(const[i,x]of h){const q=Q(i),a=x.n*q.p;v+=a;d+=a-a/(1+q.c/100);if(x.c){c+=x.n*x.c;vc+=a}}
-    return(TV()?'':`<div class="tiles mb">${['^GSPC','^IXIC','^DJI','^RUT','^VIX','BTC-USD'].map(tile).join('')}</div>`)+tabs+(SITE&&!st.key?`<a class="alert" href="#prices" style="text-decoration:none">${ic('chart')}<span>Prices in this list are from ${md(M.stocks)}. Turn on current prices</span>${ic('next')}</a>`:'')
+    return`<div class="tiles mb">${(SITE?['SPY','QQQ','DIA','IWM','BTC-USD','ETH-USD']:['^GSPC','^IXIC','^DJI','^RUT','^VIX','BTC-USD']).map(tile).join('')}</div>`+tabs+(SITE&&!st.key?`<a class="alert" href="#prices" style="text-decoration:none">${ic('chart')}<span>Prices in this list are from ${md(M.stocks)}. Turn on current prices</span>${ic('next')}</a>`:'')
     +(h.length?`<div class="card mb"><p class="sub">Your portfolio</p><div class="price" style="font-size:2em">${money(v)}</div><p style="font-weight:600"><span class="${cls(d)}">${d>0?'+':''}${money(d)} ${SITE&&!st.key?`on ${md(M.stocks)}`:'latest day'}</span>${c?` · <span class="${cls(vc-c)}">${vc-c>0?'+':''}${money(vc-c)} in all</span>`:''}</p></div>`:'')
     +(st.watch.length?st.watch.map(i=>instRow(i)).join(''):'<div class="empty"><b>Your watchlist is empty</b>Search for a company, then tap the star.</div>')
     +'<p class="fine">Trend lines show 30 days. Open one to add shares or a price alert.</p>'}
   if(V.tab==='crypto')return tabs+ORDER.filter(i=>INST.get(i).k==='crypto').map(i=>instRow(i)).join('')+`<p class="fine">Change over 24 hours. ${esc(asOf(Q('BTC-USD')))}.</p>`;
   if(V.tab==='movers'){
-    if(TV())return tabs+tv('hot','','https://www.tradingview.com/markets/stocks-usa/');
+    if(SITE){
+      if(!st.key)return tabs+'<div class="card"><p>See the day’s biggest gains and drops among the largest US companies.</p><a class="btn main wide mt" href="#prices">Turn on current prices</a></div>';
+      const L=largest().slice(0,40).filter(i=>INST.get(i).fin).sort((a,b)=>Q(b).c-Q(a).c);moversNow();
+      return tabs+(L.length<10?wait:`<h2>Biggest gains</h2>${L.filter(i=>Q(i).c>0).slice(0,6).map(i=>instRow(i)).join('')||'<p class="sub">None are up.</p>'}<h2>Biggest drops</h2>${L.filter(i=>Q(i).c<0).slice(-6).reverse().map(i=>instRow(i)).join('')||'<p class="sub">None are down.</p>'}<p class="fine">Among the 40 largest US-listed companies, on the latest trading day.</p>`)}
     const L=largest(),n={'1D':0,'1M':30,'1Y':366}[V.mv],full=i=>n<366||HIST.get(i)?.[0]<45,r=L.map(i=>[i,n?change(i,n):Q(i).c]).filter(x=>x[1]!=null&&full(x[0])).sort((a,b)=>b[1]-a[1]);
     const g=SECT.map((s,k)=>{let w=0,t=0;for(const[i,c]of r){const q=INST.get(i);if(q.x===k&&q.f&1){w+=q.m;t+=q.m*c}}return[s,w?t/w:null]}).filter(x=>x[1]!=null&&x[0]!=='Other').sort((a,b)=>b[1]-a[1]),mx=Math.max(...g.map(x=>Math.abs(x[1])),.01);
     return tabs+seg('mv',V.mv,[['1D','1 day'],['1M','1 month'],['1Y','1 year']])+`<h2>Biggest gains</h2>${r.slice(0,5).map(x=>instRow(...x)).join('')}<h2>Biggest drops</h2>${r.slice(-5).reverse().map(x=>instRow(...x)).join('')}
@@ -435,6 +427,9 @@ function marketBody(){
   +seg('sort',V.sort,SITE?[['size','Largest'],['name','A to Z']]:[['size','Largest'],['year','Best year'],['name','A to Z']])+'<div style="height:12px"></div>'
   +l.slice(0,V.more).map(i=>V.sort==='year'?instRow(i,change(i,366)):instRow(i)).join('')+(n>V.more?`<button class="btn wide mt" data-act="more">Show more of ${n.toLocaleString()}</button>`:n?'':'<div class="empty"><b>No companies here</b>Try another sector.</div>')
   +`<p class="fine">${V.sort==='year'?'Change over one year.':`Change on the latest day shown.${M.rest<M.stocks?` Prices marked ${md(M.rest)} are older; open one to refresh it.`:''}`}</p>`}
+
+let moversAt=0;
+function moversNow(){if(Date.now()-moversAt>3e5){moversAt=Date.now();setTimeout(()=>finn(largest().slice(0,40),true))}}
 
 /* ---------- alerts ---------- */
 function alerts(){const o=[];for(const[id,a]of Object.entries(st.alert)){const q=Q(id);if(!q||(SITE&&!q.fin&&!q.live))continue;   /* only current prices count */
@@ -514,17 +509,12 @@ function go(){hush();ctl?.abort();pos[old]=scrollY;const was=old;old=location.ha
 function render(quiet){
   if(quiet){const p=parse();if(p.arg!==route.arg)route=p;
     if(quiet===true&&['story','brief'].includes(route.name)&&$('article')&&(drawn===loaded||scrollY>40))return;   /* leave an open story alone */
-    if(quiet===true&&route.name==='markets'&&V.tab==='movers'&&!V.mq&&$('#mlist .tv'))return headOnly();
     const f=document.activeElement;if(f?.matches?.('#app input')&&f.id!=='q'&&f.id!=='mq')return;   /* never wipe a form being filled in */
-    if(f?.id==='q'){$('#list').innerHTML=newsList();return}if(f?.id==='mq'){if(loaded){$('#mlist').innerHTML=marketBody();widgets()}return}
+    if(f?.id==='q'){$('#list').innerHTML=newsList();return}if(f?.id==='mq'){if(loaded)$('#mlist').innerHTML=marketBody();return}
     if($('#aiout')?.textContent||$('#aihint')?.textContent.startsWith('Reading'))return}
   drawn=loaded;const cx=[...document.querySelectorAll('.chips')].map(c=>c.scrollLeft);
-  /* Moving a widget makes it reload, so one that is still wanted stays where it is. */
-  const t=document.createElement('template');t.innerHTML=PAGE[route.name](route.arg);
-  const now=t.content.querySelector('[data-tv]'),had=now&&now.parentNode===t.content&&document.getElementById(now.id);
-  if(had&&had.parentNode===app){[...app.childNodes].forEach(n=>n!==had&&n.remove());let side=0;for(const n of[...t.content.childNodes])if(n===now)side=1;else side?app.append(n):app.insertBefore(n,had)}
-  else app.replaceChildren(t.content);
-  app.classList.toggle('enter',!quiet);widgets();
+  app.innerHTML=PAGE[route.name](route.arg);
+  app.classList.toggle('enter',!quiet);
   const fb0=$('#full');if(fb0){const n=byId(fb0.dataset.id)||brief().find(x=>x.id===fb0.dataset.id);if(n){paintFull(fb0,n);getFull(n)}}
   if(quiet)document.querySelectorAll('.chips').forEach((c,i)=>c.scrollLeft=cx[i]||0);
   const cur=['today','news','markets','me'].includes(route.name)?route.name:route.name==='stock'?'markets':route.name==='story'?'news':['signin','prices'].includes(route.name)?'me':'today';
