@@ -21,14 +21,26 @@ FEEDS = {
     'world': [('BBC', 'https://feeds.bbci.co.uk/news/world/rss.xml'), ('NPR', 'https://feeds.npr.org/1004/rss.xml')],
     'us': [('PBS NewsHour', 'https://www.pbs.org/newshour/feeds/rss/headlines'), ('NPR', 'https://feeds.npr.org/1003/rss.xml')],
     'business': [('CNBC', 'https://www.cnbc.com/id/100003114/device/rss/rss.html'), ('NPR', 'https://feeds.npr.org/1006/rss.xml')],
-    'bay': [('KQED', 'https://ww2.kqed.org/news/feed/'), ('SFGATE', 'https://www.sfgate.com/bayarea/feed/Bay-Area-News-429.php')],
+    'bay': [('KQED', 'https://ww2.kqed.org/news/feed/'), ('Tri-City Voice', 'https://tricityvoice.com/feed/'), ('CBS Bay Area', 'https://www.cbsnews.com/sanfrancisco/latest/rss/local-news'), ('SFGATE', 'https://www.sfgate.com/bayarea/feed/Bay-Area-News-429.php'), ('NBC Bay Area', 'https://www.nbcbayarea.com/news/local/feed/'), ('San José Spotlight', 'https://sanjosespotlight.com/feed/'), ('Berkeleyside', 'https://www.berkeleyside.org/feed/')],
     'tech': [('Ars Technica', 'https://feeds.arstechnica.com/arstechnica/index'), ('The Verge', 'https://www.theverge.com/rss/index.xml')],
     'science': [('NPR', 'https://feeds.npr.org/1007/rss.xml'), ('Phys.org', 'https://phys.org/rss-feed/breaking/')],
     'health': [('NPR', 'https://feeds.npr.org/1128/rss.xml'), ('CBS News', 'https://www.cbsnews.com/latest/rss/health')],
     'sports': [('CBS Sports', 'https://www.cbssports.com/rss/headlines/'), ('BBC Sport', 'https://feeds.bbci.co.uk/sport/rss.xml')],
     'crypto': [('Cointelegraph', 'https://cointelegraph.com/rss'), ('Decrypt', 'https://decrypt.co/feed')],
 }
-PER_TOPIC, MAX_AGE = 10, 5 * 86400
+PER_TOPIC, MAX_AGE = 14, 5 * 86400
+LIMIT = {'bay': 36}  # more room for local news
+AGE = {'Tri-City Voice': 9 * 86400}  # a weekly paper
+# Which part of the Bay Area a local story is about. The app lists the reader's own area first.
+AREAS = {
+    'tri': r'Fremont|Newark|Union City|Tri-Cit(y|ies)|Hayward|Milpitas|Niles',
+    'east': r'Oakland|Berkeley|Alameda|Richmond(?! District)|Contra Costa|Concord|Walnut Creek|San Leandro|Livermore|Pleasanton|Dublin|San Ramon|Danville|Antioch|Oakley|Pittsburg|Martinez|Emeryville|Castro Valley|East Bay|Fremont|Newark|Union City|Hayward',
+    'south': r'San Jos[eé]|Santa Clara|Sunnyvale|Cupertino|Mountain View|Palo Alto|Stanford|Gilroy|Morgan Hill|Los Gatos|South Bay|Silicon Valley|Milpitas',
+    'sf': r'San Francisco(?! Bay)|SFO|Daly City|San Mateo|Redwood City|Burlingame|Pacifica|Half Moon Bay|Menlo Park|Peninsula',
+    'north': r'Marin|Sonoma|Napa|Santa Rosa|Petaluma|Vallejo|Solano|San Rafael|Novato|Healdsburg|Vacaville|Fairfield|North Bay',
+}
+HOME = {'Tri-City Voice': 'tri', 'San José Spotlight': 'south', 'Berkeleyside': 'east'}
+ADS = re.compile(r'promo code|bonus bets?|bonus code|sportsbook|betting (picks|odds)|best bets|DraftKings|FanDuel|BetMGM|coupon', re.I)
 
 # Publishers whose license lets others show the whole article, with credit. Do not add one here without
 # reading its republishing rules. ProPublica, for example, does not allow automatic republishing.
@@ -36,17 +48,18 @@ PER_TOPIC, MAX_AGE = 10, 5 * 86400
 #   The Conversation CC BY-ND, counter required    https://theconversation.com/republishing-guidelines
 #   Stateline        CC BY-NC-ND                   https://stateline.org/republishing-guidelines
 #   NASA             US government work            https://www.usa.gov/government-copyright
+#   Futurity         CC BY                         https://www.futurity.org/about/
 #   Global Voices    CC BY                         https://globalvoices.org/about/global-voices-attribution-policy/
-ND, NCND, BY, US = ('CC BY-ND 4.0', 'https://creativecommons.org/licenses/by-nd/4.0/'), ('CC BY-NC-ND 4.0', 'https://creativecommons.org/licenses/by-nc-nd/4.0/'), ('CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'), ('US government work', 'https://www.usa.gov/government-copyright')
+ND, NCND, BY, BY4, US = ('CC BY-ND 4.0', 'https://creativecommons.org/licenses/by-nd/4.0/'), ('CC BY-NC-ND 4.0', 'https://creativecommons.org/licenses/by-nc-nd/4.0/'), ('CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'), ('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'), ('US government work', 'https://www.usa.gov/government-copyright')
 OPEN = {
     'world': [('Global Voices', 'https://globalvoices.org/feed/', BY)],
-    'us': [('Stateline', 'https://stateline.org/feed/', NCND)],
+    'us': [('Stateline', 'https://stateline.org/feed/', NCND), ('The Conversation', 'https://theconversation.com/us/politics/articles.atom', ND)],
     'business': [('The Conversation', 'https://theconversation.com/us/business/articles.atom', ND)],
     'tech': [('The Conversation', 'https://theconversation.com/us/technology/articles.atom', ND)],
-    'science': [('NASA', 'https://www.nasa.gov/news-release/feed/', US), ('The Conversation', 'https://theconversation.com/us/environment/articles.atom', ND)],
+    'science': [('NASA', 'https://www.nasa.gov/news-release/feed/', US), ('Futurity', 'https://www.futurity.org/feed/', BY4), ('The Conversation', 'https://theconversation.com/us/environment/articles.atom', ND)],
     'health': [('KFF Health News', 'https://kffhealthnews.org/feed/', NCND), ('The Conversation', 'https://theconversation.com/us/health/articles.atom', ND)],
 }
-OPEN_MAX, OPEN_AGE = 3, 16 * 86400
+OPEN_MAX, OPEN_AGE = 4, 16 * 86400
 # Stories that these publishers only carry for someone else are not theirs to share.
 NOT_THEIRS = re.compile(r'all rights reserved|(re)?published (here )?(with permission|under (a|an) (content|media|partnership))|(story|article|piece|post|report) (was|is|has been) (first |originally |co-)*(re)?(published|produced|appeared) (first )?(by|on|in|at|from|with) (?!KFF|The Conversation|Stateline|Global Voices)|originally appeared (on|in|at) (?!KFF|The Conversation|Stateline|Global Voices)|Associated Press|partnership (that includes|with) ', re.I)
 
@@ -213,10 +226,12 @@ def parse_feed(data, src, topic, now, lic=None):
         if p.netloc.endswith(('bbc.co.uk', 'bbc.com', 'coindesk.com', 'cointelegraph.com', 'espn.com')):
             u = urllib.parse.urlunsplit(p._replace(query='', fragment=''))
         age = (now - d).total_seconds()
-        if not t or not s or s.lower() == t.lower() or p.scheme != 'https' or not -3600 < age < (OPEN_AGE if lic else MAX_AGE):
+        if not t or not s or s.lower() == t.lower() or p.scheme != 'https' or not -3600 < age < (OPEN_AGE if lic else AGE.get(src, MAX_AGE)) or ADS.search(t):
             continue
         k = list(dict.fromkeys(v for r, v in MENTIONS.items() if re.search(r'\b(?:' + r + r')', t + ' . ' + s)))[:3]
         item = {'id': hashlib.sha1(u.encode()).hexdigest()[:10], 'c': topic, 't': t[:160], 's': s, 'src': src, 'u': u, 'd': min(d, now).astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%SZ'), 'k': k}
+        if topic == 'bay':
+            item['a'] = [a for a, r in AREAS.items() if re.search(r'\b(?:' + r + r')\b', t + ' . ' + s)] or ([HOME[src]] if src in HOME else [])
         if lic:
             item['full'] = full_story(f, item, lic)
             if not item['full']:
@@ -243,16 +258,16 @@ def news(now):
                 found = parse_feed(get(url), src, topic, now, lic)
                 print(f'full {topic} {src}: {len(found)}', {w: WHY.count(w) for w in set(WHY)})
                 WHY.clear()
-                whole += found[:OPEN_MAX]
+                whole.append(found[:3 if src == 'The Conversation' else OPEN_MAX])  # a selection, never everything
             except Exception as e:
                 print(f'full {topic} {src}: failed, {e!r}')
-        whole = [w for w in whole if w['u'] not in seen][:OPEN_MAX + 1]
+        whole = [l[i] for i in range(OPEN_MAX) for l in whole if i < len(l) and l[i]['u'] not in seen][:7]
         for w in whole:
             seen.update((w['u'], w['t'].lower()))
         got = []
         for i in range(max(map(len, lists), default=0)):  # take turns between publishers, keeping each one's own order
             for l in lists:
-                if i < len(l) and l[i]['u'] not in seen and l[i]['t'].lower() not in seen and len(got) < PER_TOPIC - len(whole):
+                if i < len(l) and l[i]['u'] not in seen and l[i]['t'].lower() not in seen and len(got) < LIMIT.get(topic, PER_TOPIC) - len(whole):
                     seen.update((l[i]['u'], l[i]['t'].lower()))
                     got.append(l[i])
         for i, w in enumerate(whole):
@@ -261,7 +276,7 @@ def news(now):
         topics[topic] = got or [n for n in old if n['c'] == topic]
     if not good:
         raise RuntimeError('no feed worked')
-    rows = [l[i] for i in range(PER_TOPIC) for l in topics.values() if i < len(l)]
+    rows = [l[i] for i in range(max(map(len, topics.values()))) for l in topics.values() if i < len(l)]
     os.makedirs(path('full'), exist_ok=True)
     for n in rows:
         if n.get('full'):
