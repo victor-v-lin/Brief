@@ -1,4 +1,4 @@
-const CACHE = 'brief-v7';
+const CACHE = 'brief-v8';
 const ASSETS = ['./', 'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const LIVE = 'https://raw.githubusercontent.com/victor-v-lin/Brief/data/';
 
