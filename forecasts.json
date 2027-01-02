@@ -1,0 +1,19 @@
+{
+ "collected": "2026-12-30",
+ "note": "Year-end 2027 targets for the S&P 500. Update this file by hand when new ones are published.",
+ "sp": [
+  {"by": "Deutsche Bank", "v": 9000, "u": "https://www.cnbc.com/2026/12/15/wall-streets-official-2027-stock-market-outlook-the-latest-cnbc-market-strategist-survey.html"},
+  {"by": "UBS Research", "v": 8900, "u": "https://aktiencheck.de/en/artikel/sp-500-prognose-2027-22-12-2026"},
+  {"by": "Goldman Sachs", "v": 8700, "u": "https://aktiencheck.de/en/artikel/sp-500-prognose-2027-22-12-2026"},
+  {"by": "Morgan Stanley", "v": 8700, "u": "https://aktiencheck.de/en/artikel/sp-500-prognose-2027-22-12-2026"},
+  {"by": "Citigroup", "v": 8300, "u": "https://www.benzinga.com/markets/equities/26/12/64520476/wall-street-2027-targets-are-most-bullish-on-record"},
+  {"by": "Jefferies", "v": 8200, "u": "https://www.heygotrade.com/en/news/sp-500-forecast-january-2027/"},
+  {"by": "Bank of America", "v": 7800, "u": "https://finance.biggo.com/news/3049c06e-4d0f-4dd4-89df-3ebfd22d9f8c"},
+  {"by": "JPMorgan", "v": 7700, "u": "https://www.openingbelldailynews.com/p/stock-market-outlook-2027-sp-500-targets-wall-street-strategists"},
+  {"by": "UBS Wealth Management", "v": 7700, "u": "https://www.openingbelldailynews.com/p/stock-market-outlook-2027-sp-500-targets-wall-street-strategists"},
+  {"by": "Stifel", "v": 7000, "u": "https://finance.biggo.com/news/3049c06e-4d0f-4dd4-89df-3ebfd22d9f8c"},
+  {"by": "Capital Economics", "v": 6500, "u": "https://aktiencheck.de/en/artikel/sp-500-prognose-2027-22-12-2026"}
+ ],
+ "spAll": {"n": 34, "avg": 8263, "by": "investingLive, average of 34 forecasts", "u": "https://investinglive.com/stocks/where-will-the-s-p-500-end-2027-we-put-the-wisdom-of-the-crowd-to-the-test/"},
+ "ndx": [{"by": "Standard Chartered (12 months, set Dec 4)", "v": 32400, "u": "https://admiralmarkets.com/analytics/traders-blog/nasdaq-100-forecast-2027"}]
+}
