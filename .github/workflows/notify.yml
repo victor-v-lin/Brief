@@ -1,0 +1,71 @@
+name: Send notifications
+# Sends notifications for Say, Altar, Cedar, Lambfold and Brief. Does nothing until the FIREBASE_SERVICE_ACCOUNT secret is added.
+on:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'  # GitHub often starts these late.
+  workflow_run:                          # Also after each news update, which keeps better time.
+    workflows: [Update news]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: notify
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      key: ${{ steps.send.outputs.key }}
+    steps:
+      - name: Is the secret here?
+        id: ready
+        env:
+          ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: if [ -n "$ACCOUNT" ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; else echo "::notice::Add the FIREBASE_SERVICE_ACCOUNT secret to turn on notifications."; fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.yes
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.yes
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: notify/package-lock.json
+      - name: Install
+        if: steps.ready.outputs.yes
+        working-directory: notify
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Send
+        id: send
+        if: steps.ready.outputs.yes
+        working-directory: notify
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node send.js
+
+  # The apps read the public half of the signing key from the "push" branch. Until it is there, they hide the setting.
+  key:
+    needs: send
+    if: needs.send.outputs.key
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the public key if it changed
+        env:
+          KEY: ${{ needs.send.outputs.key }}
+          TOKEN: ${{ github.token }}
+        run: |
+          [[ "$KEY" =~ ^[A-Za-z0-9_-]{80,100}$ ]] || exit 1
+          now=$(curl -s "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/push/key.json" || true)
+          want="{\"key\":\"$KEY\"}"
+          [ "$now" = "$want" ] && exit 0
+          mkdir out && cd out && printf '%s' "$want" > key.json && git init -q -b push
+          git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A && git commit -qm "Notification key"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" push

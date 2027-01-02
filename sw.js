@@ -1,5 +1,5 @@
-const CACHE = 'brief-v10';
-const ASSETS = ['./', 'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'brief-v11';
+const ASSETS = ['./', 'notify.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const LIVE = 'https://raw.githubusercontent.com/victor-v-lin/Brief/data/';
 
 self.addEventListener('install', e => {
@@ -28,4 +28,21 @@ self.addEventListener('fetch', e => {
     const slow = new Promise(r => setTimeout(r, 2500)).then(cached).then(hit => hit || online);
     e.respondWith(Promise.race([online, slow]).catch(async () => (await cached()) || Response.error()));
   }
+});
+
+// Notifications, sent from the Brief repo (notify/). Tapping one opens the app at the right place.
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data.json(); } catch (_) {}
+  e.waitUntil(registration.showNotification(d.title || 'Brief', { body: d.body || '', tag: d.tag || undefined, renotify: Boolean(d.tag), icon: new URL('icons/icon-192.png', registration.scope).href, data: { go: d.go } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const go = String(e.notification.data?.go || ''), hash = go[0] === '#' ? go : '';
+  e.waitUntil((async () => {
+    const open = (await clients.matchAll({ type: 'window', includeUncontrolled: true })).find(c => c.url.startsWith(registration.scope));
+    if (!open) return clients.openWindow(registration.scope + hash);
+    await open.focus();
+    if (hash) open.postMessage({ vlinGo: hash });
+  })());
 });

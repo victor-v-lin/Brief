@@ -1,0 +1,7 @@
+{
+  "name": "vlin-labs-notify",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" },
+  "dependencies": { "@google-cloud/firestore": "^8.0.0", "web-push": "^3.6.7" }
+}

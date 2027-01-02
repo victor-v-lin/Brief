@@ -205,6 +205,7 @@ details.card.about{padding:0;margin-top:26px}summary{display:flex;align-items:ce
   .chart{height:260px}
 }
 </style>
+<script src="notify.js?v=1" data-app="brief"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 512 512"><rect width="512" height="512" fill="#5C3F74"/><rect x="126" y="112" width="260" height="288" rx="38" fill="#F6E2B3"/><path d="M178 180h156M178 228h92" fill="none" stroke="#5C3F74" stroke-width="28" stroke-linecap="round"/><path d="M178 336l50-46 38 30 68-66" fill="none" stroke="#5C3F74" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -448,7 +449,7 @@ me(){
   +`<div class="cols"><div><div class="nums"><div><b>${Object.keys(st.read).length}</b><span>Read</span></div><div><b>${sv.length}</b><span>Saved</span></div><div><b>${st.watch.length}</b><span>Watching</span></div></div>`
   +(SITE?`<h2>Account</h2><section class="card stack" id="account">${accountHtml()}</section>`:'')
   +`<h2>Settings</h2><div class="card"><div class="setting"><span>Appearance</span>${seg('theme',st.theme,[['auto','Auto'],['light','Light'],['dark','Dark']])}</div><div class="setting"><span>Text size</span>${seg('size',st.size,[['small','Small'],['normal','Medium'],['large','Large']])}</div>${SITE?`<div class="setting"><span>Current prices</span><a class="link" href="#prices">${!st.key?'Turn on':keyBad?'Check key':'On'}</a></div>`:''}</div>
-  <h2>Your area</h2><div class="card"><div class="chips wrap">${Object.entries(AREA).map(([k,l])=>`<button class="chip" data-act="area" data-v="${k}" aria-pressed="${st.area===k}">${esc(l)}</button>`).join('')}</div><p class="sub mt">Local news from here comes first.</p></div>
+  ${SITE?`<div id="notify">${VNotify.html()}</div>`:''}<h2>Your area</h2><div class="card"><div class="chips wrap">${Object.entries(AREA).map(([k,l])=>`<button class="chip" data-act="area" data-v="${k}" aria-pressed="${st.area===k}">${esc(l)}</button>`).join('')}</div><p class="sub mt">Local news from here comes first.</p></div>
   <h2>Topics you follow</h2><div class="card"><div class="chips wrap">${Object.entries(CATS).map(([k,l])=>`<button class="chip" data-act="follow" data-v="${k}" aria-pressed="${st.follow.includes(k)}">${l}</button>`).join('')}</div></div>
   <h2>Muted words</h2><form class="card" data-form="mute"><p class="sub mb">Stories with these words stay hidden.</p>${st.mute.length?`<div class="chips wrap mb">${st.mute.map(m=>`<button type="button" class="chip" data-act="unmute" data-v="${esc(m)}" aria-label="Unmute ${esc(m)}">${esc(m)} ✕</button>`).join('')}</div>`:''}<div class="fields"><label class="field">Word or phrase<input id="mw" maxlength="40" autocomplete="off"></label><button class="btn" style="align-self:end">Mute</button></div></form>
   </div><div><div class="two"><h2>Saved stories</h2></div>${sv.length?sv.sort((a,b)=>b.savedAt-a.savedAt).map(storyRow).join(''):'<div class="card sub">Tap the bookmark on a story to keep it here.</div>'}
@@ -718,7 +719,7 @@ function cloud(){
       session=u.getAuth(app);fb={...u,...f,db:f.getFirestore(app)};fb.onAuthStateChanged(session,onUser)}
     catch{acct='offline';paintAccount()}finally{opening=null}})()}
 function onUser(u){
-  user=u;acct='ready';st.signedIn=!!u;synced='';
+  user=u;acct='ready';VNotify.user(u&&{uid:u.uid,token:()=>u.getIdToken()});st.signedIn=!!u;synced='';
   if(u&&st.owner&&st.owner!==u.uid){Object.assign(st,personal(structuredClone(DEFAULT)),{owner:'',base:0});V.at=0;render(true)}   /* someone else's data never mixes in */
   persist();
   if(u){const ref=fb.doc(fb.db,'users',u.uid);
