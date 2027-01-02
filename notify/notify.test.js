@@ -45,6 +45,13 @@ test('prayers go to friends only, without the prayer itself', async () => {
     'prayers/p': { authorUid: 'a', title: 'private', createdAt: NOW - 1000, comments: [] }, 'users/a/notify_outbox/p': { app: 'altar', kind: 'prayer', id: 'p' } });
   const { out } = await go(db); assert.deepEqual(out, [['https://web.push.apple.com/altar', 'Ann', 'Shared a prayer request', '#/prayer/p']]);
 });
+test('a prayer for a group reaches only the friends in it', async () => {
+  for (const kind of ['prayer', 'update']) {
+    const db = fake({ 'friendships/a__b': { members: ['a', 'b'] }, 'friendships/a__c': { members: ['a', 'c'] }, 'users/b/notify_devices/1': dev('altar', { prayers: true }), 'users/c/notify_devices/1': { ...dev('altar', { prayers: true }), endpoint: 'https://web.push.apple.com/c' }, 'users/d/notify_devices/1': { ...dev('altar', { prayers: true }), endpoint: 'https://web.push.apple.com/d' },
+      'circle_prayers/p': { authorUid: 'a', circle: 'g1', to: ['b', 'd'], title: 'private', createdAt: NOW - 1000, updates: [{ at: NOW - 500 }], comments: [] }, 'users/a/notify_outbox/p': { app: 'altar', kind, id: 'p' } });
+    assert.deepEqual((await go(db)).out.map(o => o[0]), ['https://web.push.apple.com/altar']); // c is not in the group, d is not a friend
+  }
+});
 test('an encouragement goes to the author', async () => {
   const db = fake({ 'friendships/a__b': { members: ['a', 'b'] }, 'users/a/notify_devices/1': dev('altar', { prayers: true }), 'prayers/p': { authorUid: 'a', createdAt: 1, comments: [{ authorUid: 'b', createdAt: NOW - 1000 }] }, 'users/b/notify_outbox/p': { app: 'altar', kind: 'comment', id: 'p' } });
   assert.equal((await go(db)).out[0][2], 'Left you an encouragement');

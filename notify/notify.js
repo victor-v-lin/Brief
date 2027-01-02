@@ -54,6 +54,9 @@ export async function run({ db, push, prices, now }) {
   const sayName = async uid => text((await get(`apps/say/people/${uid}`))?.name, 60, 'A friend');
   const altarName = async uid => text((await get(`users_public/${uid}`))?.displayName, 60, 'A friend');
   const friendsOf = async uid => (await db.collection('friendships').where('members', 'array-contains', uid).get()).docs.flatMap(d => d.data().members.filter(m => m !== uid));
+  // A prayer for all friends, or one for a group, which only the friends in "to" may hear about.
+  const prayer = async id => { const all = await get(`prayers/${id}`); return all || get(`circle_prayers/${id}`); };
+  const listeners = async (uid, p) => { const friends = await friendsOf(uid); return p.circle || p.to ? friends.filter(f => Array.isArray(p.to) && p.to.includes(f)) : friends; };
   const fresh = t => t > now - DAY && t < now + 36e5;
 
   const HANDLE = {
@@ -73,17 +76,17 @@ export async function run({ db, push, prices, now }) {
       await tellAll(c.members.filter(m => m !== uid), 'say', 'messages', { title: await sayName(uid), body: 'Wants to be friends on Say', tag: `ask-${chat}` });
     },
     async 'altar prayer'(uid, { id }) {
-      const p = await get(`prayers/${id}`);
+      const p = await prayer(id);
       if (p?.authorUid !== uid || !fresh(ms(p.createdAt))) return;
-      await tellAll(await friendsOf(uid), 'altar', 'prayers', { title: await altarName(uid), body: 'Shared a prayer request', tag: `prayer-${id}`, go: `#/prayer/${id}` });
+      await tellAll(await listeners(uid, p), 'altar', 'prayers', { title: await altarName(uid), body: 'Shared a prayer request', tag: `prayer-${id}`, go: `#/prayer/${id}` });
     },
     async 'altar update'(uid, { id }) {
-      const p = await get(`prayers/${id}`);
+      const p = await prayer(id);
       if (p?.authorUid !== uid || !(p.status === 'answered' || (p.updates || []).some(u => fresh(ms(u?.at))))) return;
-      await tellAll(await friendsOf(uid), 'altar', 'prayers', { title: await altarName(uid), body: p.status === 'answered' ? 'Marked a prayer answered' : 'Shared an update on a prayer', tag: `prayer-${id}`, go: `#/prayer/${id}` });
+      await tellAll(await listeners(uid, p), 'altar', 'prayers', { title: await altarName(uid), body: p.status === 'answered' ? 'Marked a prayer answered' : 'Shared an update on a prayer', tag: `prayer-${id}`, go: `#/prayer/${id}` });
     },
     async 'altar comment'(uid, { id }) {
-      const p = await get(`prayers/${id}`);
+      const p = await prayer(id);
       if (!p || p.authorUid === uid || !(p.comments || []).some(c => c?.authorUid === uid && fresh(ms(c.createdAt))) || !(await friendsOf(uid)).includes(p.authorUid)) return;
       await tellAll([p.authorUid], 'altar', 'prayers', { title: await altarName(uid), body: 'Left you an encouragement', tag: `kind-${id}`, go: `#/prayer/${id}` });
     },
