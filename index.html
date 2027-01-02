@@ -206,7 +206,7 @@ details.card.about{padding:0;margin-top:26px}summary{display:flex;align-items:ce
 }
 </style>
 <script src="notify.js?v=1" data-app="brief"></script>
-<script src="lock.js?v=1" data-app="brief"></script>
+<script src="lock.js?v=2" data-app="brief"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 512 512"><rect width="512" height="512" fill="#5C3F74"/><rect x="126" y="112" width="260" height="288" rx="38" fill="#F6E2B3"/><path d="M178 180h156M178 228h92" fill="none" stroke="#5C3F74" stroke-width="28" stroke-linecap="round"/><path d="M178 336l50-46 38 30 68-66" fill="none" stroke="#5C3F74" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -704,13 +704,13 @@ const FORMS={in:['Welcome back','Sign in'],up:['Create your account','Create acc
 /* A Google photo sits over the initials. If it fails to load, the initials show instead. */
 const avatar=(name,photo)=>`<span class="avatar" aria-hidden="true">${esc(String(name||'?').trim().split(/\s+/).slice(0,2).map(w=>[...w][0]||'').join('').toUpperCase())}${/^https:\/\//.test(photo||'')?`<img src="${esc(photo)}" alt="" referrerpolicy="no-referrer">`:''}</span>`;
 document.addEventListener('error',e=>{if(e.target.closest?.('.avatar'))e.target.remove()},true);
-const syncLine=()=>VLock.status()?`<span class="sub">${VLock.status()}</span>`:synced==='ok'?`<span class="ready">${ic('check')} Synced and locked</span>`:`<span class="sub">${synced==='denied'?'Your account isn’t accepting changes yet. They are safe on this device.':synced==='waiting'?'Waiting for a connection. Your changes are safe on this device.':'Syncing…'}</span>`;
+const syncLine=()=>VLock.status()?`<span class="sub">${VLock.status()}</span>`:synced==='ok'?`<span class="ready">${ic('check')} Synced to your account</span>`:`<span class="sub">${synced==='denied'?'Your account isn’t accepting changes yet. They are safe on this device.':synced==='waiting'?'Waiting for a connection. Your changes are safe on this device.':'Syncing…'}</span>`;
 function accountHtml(){
   if(user)return`<div class="author">${avatar(user.displayName||user.email,user.photoURL)}<span><b class="clip">${esc(user.displayName||user.email)}</b>${user.displayName?`<span class="sub clip">${esc(user.email)}</span>`:''}</span></div><p id="syncLine" role="status">${syncLine()}</p>${VLock.html()}<button class="btn wide" data-act="signout">Sign out</button>${VLock.removeHtml()}`;
   if(acct==='offline')return'<p class="sub">Connect to the internet to sign in.</p><button class="btn wide" data-act="retryauth">Try again</button>';
   if(acct!=='ready')return'<p class="sub">Checking your account…</p>';
   return'<p class="sub">Keeps your watchlist, shares, alerts and saved stories on all your devices. The same account works in the other vLin Labs apps.</p><a class="btn main wide" href="#signin">Sign in or create account</a>'}
-const dataText=()=>user?'Your watchlist, shares and saved stories are locked on this device before they’re saved to your account, so only you can read them. Price alerts are not locked, because we have to read them to send them.':'Your watchlist, shares, alerts and saved stories stay on this device. Sign in to keep them in your account.';
+const dataText=()=>user?'Your watchlist, shares and saved stories are encrypted on this device, then saved to your account. They follow you to any device where you sign in.':'Your watchlist, shares, alerts and saved stories stay on this device. Sign in to keep them in your account.';
 function paintAccount(){const a=$('#account');if(a)a.innerHTML=accountHtml();const d=$('#dataText');if(d)d.textContent=dataText()}
 /* Only the line changes, so the photo does not flicker. */
 function setSync(s){synced=s;const l=$('#syncLine');if(l)l.innerHTML=syncLine()}
