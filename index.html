@@ -234,7 +234,7 @@ const LOCAL=['news','newsAt','q','qAt','theme','size','base','owner','signedIn',
 /* One private record per account. store.get() gives {u,json} or null; store.set() replaces it.
    What is stored is locked on this device (see lock.js), except price alerts, which the notification sender has to read. */
 let store=null,pushT=0,syncing=false,again=false,synced='';
-const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}tellPrefs()};
 function save(mine=true){if(mine)st.u=Math.max(Date.now(),st.u+1);persist();if(mine&&store){setSync('');clearTimeout(pushT);pushT=setTimeout(sync,900)}}
 const personal=o=>{const c={...o};LOCAL.forEach(k=>delete c[k]);return c};
 /* Changes from two places are combined. What this device changed last wins for the same stock. */
@@ -261,7 +261,7 @@ async function sync(){
 }
 
 /* ---------- data ---------- */
-let NEWS=[],INST=new Map(),HIST=new Map(),ORDER=[],loaded=false,failed=false,ai=null,aiWeb=false;
+let NEWS=[],INST=new Map(),HIST=new Map(),ORDER=[],loaded=false,failed=false,offline=false,ai=null,aiWeb=false;
 const D0=d=>new Date(BASE+d*DAY).toISOString().slice(0,10);
 const TEST=!window.claude&&/(^|\.)githack\.com$|^localhost$/.test(location.hostname);   /* a preview copy: no account, no key, no alerts */
 const SITE=TEST||(!window.claude&&/github\.io$/.test(location.hostname));
@@ -271,8 +271,8 @@ let M={stocks:'2026-12-29',rest:'2026-12-16',assets:'2026-12-29',crypto:'2026-12
 const one=(u,o)=>fetch(u,o).then(r=>{if(!r.ok)throw 0;return r.json()});
 async function load(){
   let dir='data/',meta=null;
-  if(SITE)try{meta=await one(LIVE+'meta.json?t='+Math.floor(Date.now()/6e4),{cache:'no-cache',signal:AbortSignal.timeout(8000)});dir=LIVE}catch{}
-  if(!meta&&loaded&&NEWS.length)return SITE?false:true;      /* offline: keep what is on screen */
+  if(SITE)try{const r=await fetch(LIVE+'meta.json?t='+Math.floor(Date.now()/6e4),{cache:'no-cache',signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;meta=await r.json();dir=LIVE;offline=r.headers.has('x-brief-saved')}catch{offline=true}
+  if((!meta||offline)&&loaded&&NEWS.length){if(SITE)render(true);return SITE?false:true}      /* offline: keep what is on screen */
   if(!meta)try{meta=await one('data/meta.json')}catch{}
   if(meta)M=meta;
   const getJ=(f,k)=>one(dir+f+(dir===LIVE?'?v='+encodeURIComponent(M[k]||'1'):'')).catch(e=>{if(dir===LIVE)return one('data/'+f);throw e});
@@ -280,15 +280,24 @@ async function load(){
   const put=x=>{const o=INST.get(x.id);if(o?.fin||o?.live){const{p,c,at,fin,live}=o;Object.assign(x,{p,c,at,fin,live})}INST.set(x.id,x);return x.id};
   let ok=true;
   const sig=getJ('signals.json','signals').then(x=>{SIG=x;render(true)}).catch(()=>{});
-  const news=getJ('news.json','news').then(n=>{NEWS=n;render(true)}).catch(()=>{ok=false;failed=!NEWS.length;render(true)});
+  const news=getJ('news.json','news').then(n=>{NEWS=n;render(true);keepOffline()}).catch(()=>{ok=false;failed=!NEWS.length;render(true)});
   try{
     const[a,s]=await Promise.all([getJ('assets.json','crypto'),getJ('stocks.json','at')]);
     ORDER=[...a.map(([id,n,k,p,c,h])=>{HIST.set(id,h);return put({id,n,k,p,c,at:k==='crypto'||id==='^VIX'?(id==='^VIX'?M.assets:M.crypto.slice(0,10)):M.assets})}),...s.map(([id,n,p,c,m,v,x,f])=>put({id,n,k:'stock',p,c,m,v,x,f,at:f&8?M.stocks:M.rest}))];
-    loaded=true;failed=false;gotAt=Date.now();render(true);if(SITE){coins();finn(mineIds(),true);if(route.name==='stock')finn([route.arg],true)}
+    loaded=true;failed=false;gotAt=offline?0:Date.now();render(true);if(SITE){coins();finn(mineIds(),true);if(route.name==='stock')finn([route.arg],true)}
     if(HIST.size<200||histAt!==M.history){for(const[id,h]of await getJ('history.json','history'))if(INST.get(id)?.k==='stock')HIST.set(id,h);histAt=M.history;render(true)}
   }catch{ok=false;failed=!loaded;render(true)}
   await Promise.all([news,sig]);return ok}
 let histAt='',SIG=null;
+/* Whole stories are saved for offline reading by sw.js. It also gets the topics and muted words, to pick the headline for the daily notification. */
+const SW=SITE&&!TEST&&'serviceWorker'in navigator&&'caches'in window;let toldSw='',savedFull=null;
+const tellSw=m=>navigator.serviceWorker.ready.then(r=>r.active?.postMessage(m)).catch(()=>{});
+const keepIds=()=>[...(st.brief.items||[]),...Object.values(st.saved)].filter(n=>n.f).map(n=>n.id);
+function tellPrefs(){if(!SW)return;const prefs={follow:st.follow,mute:st.mute,keep:keepIds()},s=JSON.stringify(prefs);if(s!==toldSw){toldSw=s;tellSw({prefs})}}
+function keepOffline(){if(SW&&!offline)tellSw({keep:[...NEWS.filter(n=>n.f).map(n=>n.id),...keepIds()]})}
+async function countSaved(){if(!SW)return;try{savedFull=(await(await caches.open('brief-data')).keys()).filter(r=>r.url.includes('/full/')).length}catch{}const e=$('#offl');if(e)e.textContent=offText()}
+const offText=()=>savedFull?`${savedFull} full ${savedFull===1?'story':'stories'} ready`:savedFull===0?'Nothing saved yet':'';
+const off=()=>offline?' · Offline':'';
 /* With a personal Finnhub key, prices for this person's own list come straight to their browser. The key never leaves it for anywhere else. */
 let quotedAt=0,keyBad=false;
 async function finn(ids,force){
@@ -367,6 +376,7 @@ function brief(){
     if(!all.length)return[];
     /* One headline, one local story, then three whole articles to read. Any gap is filled with the next best story. */
     const out=[],n={},add=(l,max)=>{for(const cap of[1,2,9])for(const s of l)if(out.length<max&&!out.includes(s)&&(n[s.c]||0)<cap){out.push(s);n[s.c]=(n[s.c]||0)+1}};
+    if(V.leadDay===today())add(all.filter(s=>s.id===V.lead),1);   /* opened from the notification: start with its story */
     add(all.filter(s=>!s.f&&s.c!=='bay'),1);add(near(all).slice(0,1),2);add(all.filter(s=>s.f),5);add(all,5);
     st.brief={day:today(),key:st.newsAt,news:M.news,items:out,done:0};persist();
   }
@@ -429,7 +439,7 @@ function verdict(x){const s=x.same,a=x.all;if(!s)return'Too few past days had th
 const PAGE={
 today(){
   const h=new Date().getHours(),b=brief(),done=Math.min(st.brief.done||0,b.length),n=b[Math.min(done,b.length-1)],hits=alerts();
-  return head(h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening',new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),(ai?rnd('getnews','sync','Get the latest news'):SITE?rnd('reload','sync','Refresh'):'')+`<div class="brand">${logo}Brief</div>`)
+  return head(h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening',new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+off(),(ai?rnd('getnews','sync','Get the latest news'):SITE?rnd('reload','sync','Refresh'):'')+`<div class="brand">${logo}Brief</div>`)
   +hits.map(a=>`<div class="alert">${ic('bell')}<span>${esc(a.text)}</span><button data-act="ackalert" data-v="${esc(a.id)}" aria-label="Dismiss alert" style="width:44px;height:44px;display:grid;place-items:center">${ic('x')}</button></div>`).join('')
   +'<div class="cols"><div>'+(b.length?`<a class="hero" href="#brief"><small>${done>=b.length?'DAILY BRIEF · DONE':`DAILY BRIEF · ${done+1} OF ${b.length}`}</small><strong>${done>=b.length?'You’re caught up':esc(n.t)}</strong><span>${done>=b.length?'That was today’s brief. Tap to read it again.':esc(n.s)}</span><div class="bar"><i style="width:${100*done/b.length}%"></i></div></a>`:!NEWS.length&&!failed?'<div class="card empty">Loading your brief…</div>':`<div class="card empty"><b>${failed?'Stories did not load':'Nothing to show yet'}</b>${failed?'Check your connection, then reopen Brief.':'Follow more topics under Me.'}</div>`)
   +(loaded?`<div class="strip"><div class="tiles">${tops(TOP)}</div>${SIG?.sp&&SIG.ndx?`<a class="sig" href="#signal-sp"><span>Buy signal</span><span>VOO <b class="${tone(SIG.sp.reading)}">${esc(SIG.sp.reading)}</b> · QQQ <b class="${tone(SIG.ndx.reading)}">${esc(SIG.ndx.reading)}</b></span></a>`:''}</div>`:'')
@@ -444,7 +454,7 @@ brief(){
 story(id){const n=byId(id);if(!n)return head('Story','Not available any more',backTo('news','Back'));
   const near3=same(n),rel=stories().filter(s=>s.id!==n.id&&!near3.includes(s)&&okStory(s)&&(s.c===n.c||s.k?.some(k=>n.k?.includes(k)))).sort((a,b)=>!!b.f-!!a.f).slice(0,3);
   return`<header class="head"><div>${backTo('news','Back')}</div><div class="acts">${canTalk?rnd('talk',talking?'stop':'play',talking?'Stop listening':'Listen'):''}${rnd('savestory','mark','Save story',st.saved[id])}</div></header>`+article(n,true)+(rel.length?`<h2>Related</h2>${rel.map(storyRow).join('')}`:'')},
-news(){return head('News',`${NEWS.length||st.news.length?`${mine().length} stories in your topics`:'Getting the latest'}`,(ai?rnd('getnews','sync','Get the latest news'):SITE?rnd('reload','sync','Refresh'):''))
+news(){return head('News',`${NEWS.length||st.news.length?`${mine().length} stories in your topics`:'Getting the latest'}${off()}`,(ai?rnd('getnews','sync','Get the latest news'):SITE?rnd('reload','sync','Refresh'):''))
   +`<label class="search">${ic('find')}<input id="q" type="search" placeholder="Search stories" aria-label="Search stories" autocomplete="off" value="${esc(V.q)}"></label>`
   +chips('cat',V.cat,[['all','For you'],...(stories().some(n=>n.f)?[['full','Full stories']]:[]),['saved','Saved'],...['bay',...st.follow].filter((c,i,a)=>st.follow.includes(c)&&a.indexOf(c)===i).map(c=>[c,CATS[c]])])+(V.cat==='bay'?chips('area',st.area,Object.entries(AREA)):'')+`<div id="list" class="rows">${newsList()}</div>`},
 markets(){
@@ -473,7 +483,7 @@ me(){
   return head('Me','Progress and settings')
   +`<div class="cols"><div><div class="nums"><div><b>${Object.keys(st.read).length}</b><span>Read</span></div><div><b>${sv.length}</b><span>Saved</span></div><div><b>${st.watch.length}</b><span>Watching</span></div></div>`
   +(TEST?'<h2>Test version</h2><div class="card"><p class="sub">This is a preview of Brief. Sign-in, price keys and notifications are off here.</p></div>':'')+(SITE&&!TEST?`<h2>Account</h2><section class="card stack" id="account">${accountHtml()}</section>`:'')
-  +`<h2>Settings</h2><div class="card"><div class="setting"><span>Appearance</span>${seg('theme',st.theme,[['auto','Auto'],['light','Light'],['dark','Dark']])}</div><div class="setting"><span>Text size</span>${seg('size',st.size,[['small','Small'],['normal','Medium'],['large','Large']])}</div>${SITE?`<div class="setting"><span>Current prices</span><a class="link" href="#prices">${!st.key?'Turn on':keyBad?'Check key':'On'}</a></div>`:''}</div>
+  +`<h2>Settings</h2><div class="card"><div class="setting"><span>Appearance</span>${seg('theme',st.theme,[['auto','Auto'],['light','Light'],['dark','Dark']])}</div><div class="setting"><span>Text size</span>${seg('size',st.size,[['small','Small'],['normal','Medium'],['large','Large']])}</div>${SITE?`<div class="setting"><span>Current prices</span><a class="link" href="#prices">${!st.key?'Turn on':keyBad?'Check key':'On'}</a></div>`:''}${SW?`<div class="setting"><span>Offline reading</span><span class="sub" id="offl">${offText()}</span></div>`:''}</div>
   ${SITE&&!TEST?`<div id="notify">${VNotify.html()}</div>`:''}<h2>Your area</h2><div class="card"><div class="chips wrap">${Object.entries(AREA).map(([k,l])=>`<button class="chip" data-act="area" data-v="${k}" aria-pressed="${st.area===k}">${esc(l)}</button>`).join('')}</div><p class="sub mt">Local news from here comes first.</p></div>
   <h2>Topics you follow</h2><div class="card"><div class="chips wrap">${Object.entries(CATS).map(([k,l])=>`<button class="chip" data-act="follow" data-v="${k}" aria-pressed="${st.follow.includes(k)}">${l}</button>`).join('')}</div></div>
   <h2>Muted words</h2><form class="card" data-form="mute"><p class="sub mb">Stories with these words stay hidden.</p>${st.mute.length?`<div class="chips wrap mb">${st.mute.map(m=>`<button type="button" class="chip" data-act="unmute" data-v="${esc(m)}" aria-label="Unmute ${esc(m)}">${esc(m)} ✕</button>`).join('')}</div>`:''}<div class="fields"><label class="field">Word or phrase<input id="mw" maxlength="40" autocomplete="off"></label><button class="btn" style="align-self:end">Mute</button></div></form>
@@ -513,12 +523,12 @@ async function getFull(n){
   if(!n?.f||fulls.has(n.id))return;fulls.set(n.id,null);
   for(const dir of SITE?[LIVE,'data/']:['data/'])try{const f=await one(`${dir}full/${n.id}.json`);if(f?.html){fulls.set(n.id,f);break}}catch{}
   if(!fulls.get(n.id))fulls.set(n.id,0);
-  const box=$('#full');if(box?.dataset.id===n.id)paintFull(box,n)}
+  const box=$('#full');if(box?.dataset.id===n.id)paintFull(box,n);if(!fulls.get(n.id))fulls.delete(n.id)}   /* so it is tried again next time */
 /* Rebuilt node by node from a short list of tags, so nothing in a feed can run as code. */
 function safe(src,out){for(const c of src.childNodes){if(c.nodeType===3)out.append(c.data);else if(c.nodeType===1&&/^(P|H2|H3|UL|OL|LI|BLOCKQUOTE|B|I|BR|A|SUP|SUB)$/.test(c.tagName)){const e=document.createElement(c.tagName);if(c.tagName==='A'){const h=c.getAttribute('href')||'';if(/^https?:\/\//.test(h)){e.href=h;e.target='_blank';e.rel='noopener'}}out.append(safe(c,e))}}return out}
 function paintFull(box,n){
   const f=fulls.get(n.id);if(f===null||f===undefined){box.innerHTML='<p class="sub">Loading the full story…</p>';return}
-  if(!f){box.innerHTML='<p class="sub">The full story did not load. You can still open it at the source.</p>';return}
+  if(!f){box.innerHTML=`<p class="sub">${offline?'You’re offline, and this story was not saved yet. It will load once you’re back online.':'The full story did not load. You can still open it at the source.'}</p>`;return}
   box.innerHTML=`<p class="sub">By ${esc(f.by)}, <a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.src)}</a> · ${f.min} min read</p><p class="sub">This story was originally published by <a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.src)}</a>.${n.src==='CalMatters'?' <a href="https://calmatters.org/subscribe-to-calmatters/" target="_blank" rel="noopener">Sign up for their newsletters</a>.':''}</p><div class="full"></div><p class="fine">${f.gaps?'Photos, charts and video':'Photos'} are on the <a href="${esc(n.u)}" target="_blank" rel="noopener">original page</a>. Shared under <a href="${/^https:/.test(f.licurl)?esc(f.licurl):'#'}" target="_blank" rel="noopener">${esc(f.lic)}</a>.</p>`;
   safe(new DOMParser().parseFromString(f.html,'text/html').body,box.querySelector('.full'));
   /* The Conversation asks everyone who shares its articles to include this view counter. */
@@ -526,7 +536,7 @@ function paintFull(box,n){
 function keepFull(){const o={};for(const id of Object.keys(st.saved).slice(-25))if(fulls.get(id))o[id]=fulls.get(id);try{localStorage.setItem('brief.full',JSON.stringify(o))}catch{}}
 function article(n,page){
   const tk=(n.k||[]).filter(k=>INST.has(k)),more=same(n);
-  return`<article><span class="pill">${esc(CATS[n.c]||'News')}</span><h1>${esc(n.t)}</h1><p class="sub mt">${esc(n.src)} · ${esc(ago(n.d))}</p>${n.f?`<div id="full" data-id="${esc(n.id)}" class="mt"></div>`:`<p class="lead">${esc(n.s)}</p>`}</article>
+  return`<article><span class="pill">${esc(CATS[n.c]||'News')}</span><h1>${esc(n.t)}</h1><p class="sub mt">${esc(n.src)} · ${esc(ago(n.d))}</p>${n.f?`<div id="full" data-id="${esc(n.id)}" class="mt"></div>`:`<p class="lead">${esc(n.s)}</p>${offline?`<p class="sub mt">You’re offline. The link below works once you’re back online.</p>`:''}`}</article>
   <div class="mt" style="margin-top:20px"><a class="btn ${page&&!n.f?'main':''} wide" href="${esc(n.u)}" target="_blank" rel="noopener">${n.f?`Open the original at ${esc(n.src)}`:`Read the full story at ${esc(n.src)}`}</a>
   ${ai?`<button class="btn wide" data-act="explain" data-v="${esc(n.id)}">Explain the background</button>`:''}</div><div id="aibox" class="card mt" hidden><p class="sub" id="aihint"></p><div class="ai" id="aiout" style="margin:0"></div><div class="src" id="aisrc"></div></div>
   ${more.length?`<h2>Other coverage</h2><div class="group">${more.map(s=>`<a class="row cover" href="#story-${esc(s.id)}"><span class="grow"><b>${esc(s.t)}</b><span class="sub">${esc(s.src)} · ${esc(ago(s.d))}${s.f?` · <span class="tag">Full story, ${+s.f} min</span>`:''}</span><p>${esc(s.s)}</p></span></a>`).join('')}</div>`:''}
@@ -646,9 +656,10 @@ function talk(n){if(talking){hush();return headOnly()}
 
 /* ---------- routing ---------- */
 let drawn=false,route={name:'today',arg:''},lastTab='today';const pos={};
-function parse(){const h=location.hash.slice(1),i=h.indexOf('-');if(i>0){const k=h.slice(0,i),a=h.slice(i+1);if(k==='story'||k==='signal')return{name:k,arg:a};if(k==='stock')return{name:k,arg:ORDER.find(x=>slug(x)===a)||''}}return{name:['today','news','markets','me','brief','signin','prices'].includes(h)?TEST&&/signin|prices/.test(h)?'me':h:'today',arg:''}}
+function parse(){const h=location.hash.slice(1),i=h.indexOf('-');if(i>0){const k=h.slice(0,i),a=h.slice(i+1);if(k==='story'||k==='signal')return{name:k,arg:a};if(k==='brief')return{name:k,arg:'',lead:a};if(k==='stock')return{name:k,arg:ORDER.find(x=>slug(x)===a)||''}}return{name:['today','news','markets','me','brief','signin','prices'].includes(h)?TEST&&/signin|prices/.test(h)?'me':h:'today',arg:''}}
 let old='';
 function go(){hush();ctl?.abort();pos[old]=scrollY;const was=old;old=location.hash;route=parse();
+  if(route.lead){V.lead=route.lead;V.leadDay=today();history.replaceState(null,'','#brief');old='#brief';if(!st.brief.done&&st.brief.items?.[0]?.id!==V.lead)st.brief={}}
   if(route.name==='brief'&&was!==old){brief();V.at=st.brief.done>=5?0:st.brief.done||0}
   if(route.name==='story'&&byId(route.arg)&&!st.read[route.arg]){st.read[route.arg]=Date.now();const k=Object.keys(st.read);if(k.length>300)k.slice(0,100).forEach(x=>delete st.read[x]);save()}
   if(['today','news','markets','me'].includes(route.name))lastTab=route.name;
@@ -673,7 +684,7 @@ function render(quiet){
   $('#dock').innerHTML=route.name==='brief'&&(V.at??0)<brief().length?`<button data-act="prev">${ic('back')}Back</button><button class="go" data-act="nextstory">${V.at>=brief().length-1?'Finish':'Next story'}${ic('next')}</button>`
    :links;
   $('#dock').classList.toggle('tabs',!!$('#dock a'));
-  draw();tvDraw()}
+  draw();tvDraw();if(route.name==='me')countSaved()}
 function look(){const d=st.theme==='dark'||(st.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';$('#themeColor').content=d?'#131016':'#F7F4EE';document.body.classList.toggle('big',st.size==='large');document.body.classList.toggle('small',st.size==='small')}
 let tt;function toast(m){clearTimeout(tt);const t=$('#toast');t.textContent=m;t.hidden=false;tt=setTimeout(()=>t.hidden=true,3600)}
 const flip=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
@@ -710,6 +721,10 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.datas
   if(f==='hold'){if(a){st.hold[id]={n:a,...(b?{c:b}:{})};if(!st.watch.includes(id))st.watch.push(id)}else delete st.hold[id];toast(a?'Shares saved':'Shares removed')}
   else{if(a||b)st.alert[id]={...(a?{hi:a}:{}),...(b?{lo:b}:{})};else delete st.alert[id];toast(a||b?'Alert saved':'Alert removed')}
   document.activeElement.blur();save();render('act')});
+addEventListener('offline',()=>{if(SITE){offline=true;render(true)}});
+addEventListener('online',()=>{if(!SITE)return;if(st.signedIn)cloud();load().then(()=>{const b=$('#full');if(b&&!fulls.get(b.dataset.id))render()})});
+if(SW)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.kept)countSaved()});
+if(SW)navigator.serviceWorker.addEventListener('controllerchange',()=>{toldSw='';tellPrefs();if(NEWS.length)keepOffline()});   /* a new version took over */
 addEventListener('hashchange',()=>{moved++;if(location.hash==='#me')cloud();go()});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',look);
 let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;draw()}});
@@ -799,7 +814,7 @@ if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.cl
   use('sample').then(async s=>{if(!s)return;ai=s;try{aiWeb=!!(await s.limits()).webSearch}catch{}render(true)}).catch(()=>{});
   try{const[db,u]=await Promise.all([use('db'),use('user')]);const id=db&&u&&await u.id();if(id){const ref=db.doc(`data/users/${id}/state`);store={async get(){const s=await ref.get();if(s.metadata?.fromCache)throw 0;return s.exists?s.data():null},set:v=>ref.set(v)};await sync()}}catch{}
 })();
-if(SITE&&!TEST&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(SITE&&!TEST&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});tellPrefs();
 }
 </script>
 </body>
