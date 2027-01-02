@@ -61,7 +61,10 @@ export async function run({ db, push, prices, now }) {
       const c = await get(`apps/say/${group ? 'groups' : 'chats'}/${chat}`);
       if (!c?.members?.includes(uid) || (!group && c.state !== 'on') || c.last?.from !== uid || !fresh(ms(c.last.at))) return;
       const name = await sayName(uid), to = [];
-      for (const m of c.members) if (m !== uid && devices.has(m) && Math.max(ms(c.seen?.[m]), ms((await get(`apps/say/users/${m}`))?.read?.[chat])) < ms(c.last.at)) to.push(m); // Not if they already read it.
+      for (const m of c.members) if (m !== uid && devices.has(m)) {
+        const mine = await get(`apps/say/users/${m}`); // Not if they already read it, or muted this chat until later than it was sent.
+        if (Math.max(ms(c.seen?.[m]), ms(mine?.read?.[chat]), ms(mine?.mute?.[chat])) < ms(c.last.at)) to.push(m);
+      }
       await tellAll(to, 'say', 'messages', { title: group ? text(c.name, 60, 'Group') : name, body: group ? `New message from ${name}` : 'Sent you a message', tag: `chat-${chat}`, go: `#chat-${chat}` });
     },
     async 'say request'(uid, { chat }) {

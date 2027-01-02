@@ -34,6 +34,12 @@ test('blocked, read, old and switched-off messages stay quiet', async () => {
     assert.equal((await go(db)).out.length, 0);
   }
 });
+test('a muted chat stays quiet until the mute ends', async () => {
+  for (const [mute, n] of [[{ a__b: 9e15 }, 0], [{ a__b: NOW + 36e5 }, 0], [{ a__b: NOW - 1000 }, 0], [{ a__b: NOW - 6000 }, 1], [{ a__b: 0 }, 1], [{ other: 9e15 }, 1], [{ a__b: 'x' }, 1]]) {
+    const db = fake({ 'users/b/notify_devices/1': dev('say', { messages: true }), 'apps/say/users/b': { mute }, 'apps/say/chats/a__b': { members: ['a', 'b'], state: 'on', last: { from: 'a', at: NOW - 5000 } }, 'users/a/notify_outbox/m': { app: 'say', kind: 'message', chat: 'a__b' } });
+    assert.equal((await go(db)).out.length, n);
+  }
+});
 test('prayers go to friends only, without the prayer itself', async () => {
   const db = fake({ 'friendships/a__b': { members: ['a', 'b'] }, 'users/b/notify_devices/1': dev('altar', { prayers: true }), 'users/c/notify_devices/1': dev('altar', { prayers: true }), 'users_public/a': { displayName: 'Ann' },
     'prayers/p': { authorUid: 'a', title: 'private', createdAt: NOW - 1000, comments: [] }, 'users/a/notify_outbox/p': { app: 'altar', kind: 'prayer', id: 'p' } });
