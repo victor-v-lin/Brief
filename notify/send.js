@@ -1,11 +1,10 @@
-// Starts the sender: node send.js. Needs FIREBASE_SERVICE_ACCOUNT. The log is public, so it only ever prints counts.
+// Starts the sender: node send.js. Google sign-in comes from the workflow. The log is public, so it only ever prints counts.
 import { appendFileSync } from 'node:fs';
 import { Firestore } from '@google-cloud/firestore';
 import webpush from 'web-push';
 import { run } from './notify.js';
 
-const account = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-const db = new Firestore({ projectId: account.project_id, credentials: { client_email: account.client_email, private_key: account.private_key } });
+const db = new Firestore({ projectId: 'vlin-630d0' });
 
 // The signing keys are made once and kept where no app can read them: the database rules allow nobody into notify_private.
 async function keys() {

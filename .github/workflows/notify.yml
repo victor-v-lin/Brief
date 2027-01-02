@@ -1,5 +1,5 @@
 name: Send notifications
-# Sends notifications for Say, Altar, Cedar, Lambfold and Brief. Does nothing until the FIREBASE_SERVICE_ACCOUNT secret is added.
+# Sends notifications for Say, Altar, Cedar, Lambfold and Brief. Does nothing until notify/setup.sh has been run once.
 on:
   schedule:
     - cron: '4,14,24,34,44,54 * * * *'  # GitHub often starts these late.
@@ -16,35 +16,40 @@ jobs:
   send:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write  # Proves to Google that this is the Brief repo.
     outputs:
       key: ${{ steps.send.outputs.key }}
     steps:
-      - name: Is the secret here?
-        id: ready
-        env:
-          ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: if [ -n "$ACCOUNT" ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; else echo "::notice::Add the FIREBASE_SERVICE_ACCOUNT secret to turn on notifications."; fi
       - uses: actions/checkout@v4
-        if: steps.ready.outputs.yes
         with:
           ref: main
           persist-credentials: false
+      # No keys are stored anywhere. Until setup.sh has been run, Google says no here and the rest is skipped.
+      - name: Ask Google for access
+        id: google
+        continue-on-error: true
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/601965684490/locations/global/workloadIdentityPools/github/providers/brief
+          service_account: notify@vlin-630d0.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 900s
       - uses: actions/setup-node@v4
-        if: steps.ready.outputs.yes
+        if: steps.google.outcome == 'success'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: notify/package-lock.json
       - name: Install
-        if: steps.ready.outputs.yes
+        if: steps.google.outcome == 'success'
         working-directory: notify
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Send
         id: send
-        if: steps.ready.outputs.yes
+        if: steps.google.outcome == 'success'
         working-directory: notify
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node send.js
 
   # The apps read the public half of the signing key from the "push" branch. Until it is there, they hide the setting.
