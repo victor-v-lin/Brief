@@ -50,10 +50,13 @@ ADS = re.compile(r'promo code|bonus bets?|bonus code|sportsbook|betting (picks|o
 #   NASA             US government work            https://www.usa.gov/government-copyright
 #   Futurity         CC BY                         https://www.futurity.org/about/
 #   Global Voices    CC BY                         https://globalvoices.org/about/global-voices-attribution-policy/
+#   CalMatters       own terms, no ads sold against a story, newsletter link required; commentary is left out
+#                    https://calmatters.org/about/republish/
 ND, NCND, BY, BY4, US = ('CC BY-ND 4.0', 'https://creativecommons.org/licenses/by-nd/4.0/'), ('CC BY-NC-ND 4.0', 'https://creativecommons.org/licenses/by-nc-nd/4.0/'), ('CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'), ('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'), ('US government work', 'https://www.usa.gov/government-copyright')
+CALM = ('CalMatters’ republishing terms', 'https://calmatters.org/about/republish/')
 OPEN = {
-    'world': [('Global Voices', 'https://globalvoices.org/feed/', BY)],
-    'us': [('Stateline', 'https://stateline.org/feed/', NCND), ('The Conversation', 'https://theconversation.com/us/politics/articles.atom', ND)],
+    'world': [('Global Voices', 'https://globalvoices.org/feed/', BY), ('The Conversation', 'https://theconversation.com/global/articles.atom', ND)],
+    'us': [('CalMatters', 'https://calmatters.org/feed/', CALM), ('Stateline', 'https://stateline.org/feed/', NCND), ('The Conversation', 'https://theconversation.com/us/politics/articles.atom', ND)],
     'business': [('The Conversation', 'https://theconversation.com/us/business/articles.atom', ND)],
     'tech': [('The Conversation', 'https://theconversation.com/us/technology/articles.atom', ND)],
     'science': [('NASA', 'https://www.nasa.gov/news-release/feed/', US), ('Futurity', 'https://www.futurity.org/feed/', BY4), ('The Conversation', 'https://theconversation.com/us/environment/articles.atom', ND)],
@@ -61,7 +64,7 @@ OPEN = {
 }
 OPEN_MAX, OPEN_AGE = 4, 16 * 86400
 # Stories that these publishers only carry for someone else are not theirs to share.
-NOT_THEIRS = re.compile(r'all rights reserved|(re)?published (here )?(with permission|under (a|an) (content|media|partnership))|(story|article|piece|post|report) (was|is|has been) (first |originally |co-)*(re)?(published|produced|appeared) (first )?(by|on|in|at|from|with) (?!KFF|The Conversation|Stateline|Global Voices)|originally appeared (on|in|at) (?!KFF|The Conversation|Stateline|Global Voices)|Associated Press|partnership (that includes|with) ', re.I)
+NOT_THEIRS = re.compile(r'all rights reserved|(re)?published (here )?(with permission|under (a|an) (content|media|partnership))|(story|article|piece|post|report) (was|is|has been) (first |originally |co-)*(re)?(published|produced|appeared) (first )?(by|on|in|at|from|with) (?!KFF|The Conversation|Stateline|Global Voices|CalMatters)|originally appeared (on|in|at) (?!KFF|The Conversation|Stateline|Global Voices|CalMatters)|Associated Press|partnership (that includes|with) ', re.I)
 
 COINS = ['BTC-USD', 'ETH-USD', 'SOL-USD', 'XRP-USD', 'DOGE-USD']
 MENTIONS = {r'Apple(?! (pie|cider))|iPhone': 'AAPL', r'Microsoft': 'MSFT', r'Nvidia': 'NVDA', r'Amazon(?! (rain|basin|river))': 'AMZN', r'Google|Alphabet|Waymo': 'GOOGL', r'Meta(?=[’\'s ,.])|Facebook|Instagram': 'META', r'Tesla': 'TSLA', r'SpaceX': 'SPCX', r'Netflix': 'NFLX', r'Micron': 'MU', r'Intel(?! (officials|agenc))\b': 'INTC', r'AMD': 'AMD', r'Broadcom': 'AVGO', r'Boeing': 'BA', r'Disney': 'DIS', r'Walmart': 'WMT', r'Costco': 'COST', r'JPMorgan': 'JPM', r'Eli Lilly': 'LLY', r'Pfizer': 'PFE', r'Uber': 'UBER', r'Coinbase': 'COIN', r'Palantir': 'PLTR', r'Oracle': 'ORCL', r'Bitcoin|BTC': 'BTC-USD', r'Ethereum|Ether|ETH': 'ETH-USD', r'S&P 500': '^GSPC', r'Nasdaq': '^IXIC', r'\bDow\b': '^DJI'}
@@ -184,6 +187,8 @@ def full_story(f, item, lic):
     WHY.append('short' if len(text) < 1200 else 'not theirs' if NOT_THEIRS.search(text) else 'cut off' if re.search(r'(…|\[…\]|\.\.\.)$', text) else 'no counter' if item['src'] == 'The Conversation' and not c.counter else 'ok')
     if len(text) < 1200 or NOT_THEIRS.search(text) or re.search(r'(…|\[…\]|\.\.\.)$', text):
         return None
+    if item['src'] == 'CalMatters' and '/commentary/' in item['u']:
+        return None  # opinion pieces need a different credit line
     if item['src'] == 'The Conversation' and not c.counter:
         return None  # their counter is a condition of republishing
     by = plain(f.get('creator') or f.get('author_name') or '') if item['src'] != 'NASA' else 'NASA'
