@@ -1,5 +1,5 @@
-const CACHE = 'brief-v14';
-const ASSETS = ['./', 'lock.js?v=2', 'notify.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'brief-v15';
+const ASSETS = ['./', 'lock.js?v=3', 'notify.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const LIVE = 'https://raw.githubusercontent.com/victor-v-lin/Brief/data/';
 
 self.addEventListener('install', e => {
