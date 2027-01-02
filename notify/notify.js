@@ -15,7 +15,7 @@ const isId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(v);
 export function validDevice(d) {
   try {
     const u = new URL(d.endpoint);
-    return u.protocol === 'https:' && !u.port && HOSTS.test(u.hostname) && typeof d.p256dh === 'string' && typeof d.auth === 'string' && ['say', 'altar', 'cedar', 'lambfold', 'brief'].includes(d.app);
+    return u.protocol === 'https:' && !u.port && HOSTS.test(u.hostname) && typeof d.p256dh === 'string' && typeof d.auth === 'string' && ['say', 'altar', 'cedar', 'lambfold', 'brief', 'afoot'].includes(d.app);
   } catch { return false; }
 }
 // The date and time on the person's own clock.
@@ -29,6 +29,18 @@ export function due(d, now) {
   let t; try { t = local(now, d.tz); } catch { return ''; }
   const [h, m] = d.time.split(':').map(Number), late = t.mins - (h * 60 + m), key = `${t.date} ${d.time}`;
   return late >= 0 && late < 180 && d.sent !== key ? key : '';
+}
+
+// Afoot plan reminders: the app stores only the times. Due from 5 minutes early to 3 hours late, each sent once.
+export function planTimes(d, now) {
+  if (d.app !== 'afoot' || !d.on?.plans || typeof d.due !== 'string') return [];
+  return [...new Set(d.due.slice(0, 2000).split(',').map(Number))].filter(t => t > (d.dueSent || 0) && t <= now + 3e5 && t > now - 108e5).sort((a, b) => a - b).slice(-5);
+}
+// Afoot weekend ideas: Thursdays from 6 to 9 PM on the person's own clock.
+export function weekendDue(d, now) {
+  if (d.app !== 'afoot' || !d.on?.weekend) return '';
+  let t; try { t = local(now, d.tz); } catch { return ''; }
+  return new Date(t.date + 'T12:00Z').getUTCDay() === 4 && t.mins >= 1080 && t.mins < 1260 && d.sent !== t.date ? t.date : '';
 }
 
 export async function run({ db, push, prices, now }) {
@@ -114,6 +126,15 @@ export async function run({ db, push, prices, now }) {
     if (!key) continue;
     const r = REMIND[d.app], [title, body] = r[d.lang] || r.en;
     if (await tell(d, { title, body, tag: 'daily', go: r.go }, 7200)) await d.ref.set({ sent: key }, { merge: true });
+  }
+
+  /* ---------- Afoot ---------- */
+  for (const d of all) {
+    const times = planTimes(d, now), week = weekendDue(d, now), put = {};
+    // The device looks up what the reminder is for. This text shows only if it can't.
+    for (const at of times) if (await tell(d, { title: 'Afoot', body: 'You have a plan coming up.', tag: `plan-${at}`, go: '#/plan', at }, 7200)) put.dueSent = at; else break;
+    if (week && await tell(d, { title: 'Afoot', body: 'See what’s free this weekend.', tag: 'weekend', go: '#/discover' }, 43200)) put.sent = week;
+    if (Object.keys(put).length) await d.ref.set(put, { merge: true });
   }
 
   /* ---------- price alerts ---------- */

@@ -1,6 +1,6 @@
 # Notifications for the vLin Labs apps
 
-`send.js` runs from `.github/workflows/notify.yml` and sends notifications for Say, Altar, Cedar, Lambfold and Brief.
+`send.js` runs from `.github/workflows/notify.yml` and sends notifications for Say, Altar, Cedar, Lambfold, Brief and Afoot.
 
 ## Turn it on (once)
 Open [Google Cloud Shell](https://shell.cloud.google.com/?project=vlin-630d0&show=terminal) with the account that owns the Firebase project, and run:

@@ -75,3 +75,17 @@ test('dead and strange addresses', async () => {
   for (const e of ['http://web.push.apple.com/a', 'https://web.push.apple.com.evil.com/a', 'https://evilpush.apple.com/', 'https://web.push.apple.com:8080/a', 'x']) assert.equal(validDevice(dev('say', {}, { endpoint: e })), false);
   assert.ok(validDevice(dev('say', {}, { endpoint: 'https://fcm.googleapis.com/fcm/send/a' })));
 });
+test('Afoot reminders: only the time is known, each goes out once, and none when switched off', async () => {
+  const soon = NOW + 2e5, later = NOW + 36e5, old = NOW - 2e7, missed = NOW - 36e5;
+  const db = fake({ 'users/b/notify_devices/1': dev('afoot', { plans: true, weekend: true }, { due: [old, missed, soon, later].join(',') }), 'users/c/notify_devices/1': dev('afoot', { plans: false }, { due: String(soon) }) });
+  const sent = [], push = async (s, p) => { sent.push(p); };
+  await go(db, { push }); assert.deepEqual(sent.map(p => p.at), [missed, soon]); assert.equal(sent[0].go, '#/plan');
+  await go(db, { push }); assert.equal(sent.length, 2);
+  await go(db, { push, now: later }); assert.deepEqual(sent.map(p => p.at), [missed, soon, later]);
+  for (const due of ['', 'x,NaN', undefined, {}, '1e999']) assert.equal((await go(fake({ 'users/b/notify_devices/1': dev('afoot', { plans: true }, { due }) }))).out.length, 0);
+});
+test('Afoot weekend ideas: Thursday evening, once', async () => {
+  const db = fake({ 'users/b/notify_devices/1': dev('afoot', { weekend: true }) }), thu = Date.parse('2027-01-08T02:10:00Z'); // 6:10 pm on Thursday, Jan 7
+  assert.equal((await go(db)).out.length, 0); assert.equal((await go(db, { now: thu - 9e5 })).out.length, 0);
+  assert.equal((await go(db, { now: thu })).out.length, 1); assert.equal((await go(db, { now: thu + 6e5 })).out.length, 0); assert.equal((await go(db, { now: thu + 7 * 864e5 })).out.length, 1);
+});

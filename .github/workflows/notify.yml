@@ -1,5 +1,5 @@
 name: Send notifications
-# Sends notifications for Say, Altar, Cedar, Lambfold and Brief. Does nothing until notify/setup.sh has been run once.
+# Sends notifications for Say, Altar, Cedar, Lambfold, Brief and Afoot. Does nothing until notify/setup.sh has been run once.
 on:
   schedule:
     - cron: '4,14,24,34,44,54 * * * *'  # GitHub often starts these late.
