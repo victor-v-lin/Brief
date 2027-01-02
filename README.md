@@ -12,3 +12,10 @@ Minimalist news and stock tracker app by vLin Labs: https://victor-v-lin.github.
 To add or change news sources, edit `FEEDS` at the top of `scripts/update.py`. Whole articles come only from the publishers in `OPEN`, whose licenses allow it with credit. Local stories are sorted into parts of the Bay Area by `AREAS`. Read a publisher's republishing rules before adding it there. These licenses do not cover selling the articles. Market holidays are listed in `index.html`; add 2028 before the end of 2027.
 
 For information only, not investment advice. © 2026 vLin Labs. All rights reserved.
+
+## Privacy
+
+Private content is locked on the person's device before it is stored (`lock.js`, the same file in every vLin Labs app). vLin Labs can't read it or reset a recovery code.
+
+- Never send or log a recovery code, a key or anything a person wrote.
+- Keep `privacy.html` true: change it, and its date, whenever the app changes what it stores or shares.

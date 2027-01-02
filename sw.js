@@ -1,5 +1,5 @@
-const CACHE = 'brief-v11';
-const ASSETS = ['./', 'notify.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'brief-v12';
+const ASSETS = ['./', 'lock.js?v=1', 'notify.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const LIVE = 'https://raw.githubusercontent.com/victor-v-lin/Brief/data/';
 
 self.addEventListener('install', e => {
@@ -14,6 +14,7 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  if (new URL(e.request.url).pathname.endsWith('/privacy.html')) return; // A page of its own, always read fresh.
   const url = new URL(e.request.url), live = url.href.startsWith(LIVE);
   if (e.request.method !== 'GET' || (url.origin !== location.origin && !live)) return;
   // The ?v= part of a data address changes with each update. One copy is kept, for offline use.

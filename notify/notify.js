@@ -82,7 +82,7 @@ export async function run({ db, push, prices, now }) {
     },
     async 'altar update'(uid, { id }) {
       const p = await prayer(id);
-      if (p?.authorUid !== uid || !(p.status === 'answered' || (p.updates || []).some(u => fresh(ms(u?.at))))) return;
+      if (p?.authorUid !== uid || !(p.status === 'answered' || fresh(ms(p.newsAt)) || (p.updates || []).some(u => fresh(ms(u?.at))))) return;
       await tellAll(await listeners(uid, p), 'altar', 'prayers', { title: await altarName(uid), body: p.status === 'answered' ? 'Marked a prayer answered' : 'Shared an update on a prayer', tag: `prayer-${id}`, go: `#/prayer/${id}` });
     },
     async 'altar comment'(uid, { id }) {

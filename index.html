@@ -206,6 +206,7 @@ details.card.about{padding:0;margin-top:26px}summary{display:flex;align-items:ce
 }
 </style>
 <script src="notify.js?v=1" data-app="brief"></script>
+<script src="lock.js?v=1" data-app="brief"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 512 512"><rect width="512" height="512" fill="#5C3F74"/><rect x="126" y="112" width="260" height="288" rx="38" fill="#F6E2B3"/><path d="M178 180h156M178 228h92" fill="none" stroke="#5C3F74" stroke-width="28" stroke-linecap="round"/><path d="M178 336l50-46 38 30 68-66" fill="none" stroke="#5C3F74" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
@@ -230,7 +231,8 @@ let st={theme:'auto',area:'tri',size:'normal',follow:Object.keys(CATS),mute:[],s
 const DEFAULT=structuredClone(st);
 try{st={...st,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 const LOCAL=['news','newsAt','q','qAt','theme','size','base','owner','signedIn','key'];   /* kept on this device, never synced */
-/* One private record per account. store.get() gives {u,json} or null; store.set() replaces it. */
+/* One private record per account. store.get() gives {u,json} or null; store.set() replaces it.
+   What is stored is locked on this device (see lock.js), except price alerts, which the notification sender has to read. */
 let store=null,pushT=0,syncing=false,again=false,synced='';
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 function save(mine=true){if(mine)st.u=Math.max(Date.now(),st.u+1);persist();if(mine&&store){setSync('');clearTimeout(pushT);pushT=setTimeout(sync,900)}}
@@ -240,7 +242,7 @@ function merge(r,l,guest){
   const newer=l.u>r.u&&!guest?l:r,add=l.watch.filter(i=>!r.watch.includes(i)&&!(guest&&DEFAULT.watch.includes(i)));
   return{...r,follow:newer.follow,area:newer.area||'tri',mute:[...new Set([...r.mute,...l.mute])],watch:[...r.watch,...add],hold:{...r.hold,...l.hold},alert:{...r.alert,...l.alert},saved:{...r.saved,...l.saved},read:{...r.read,...l.read},brief:l.brief.day===r.brief.day&&(r.brief.done||0)>(l.brief.done||0)?r.brief:l.brief.day?l.brief:r.brief}}
 async function sync(){
-  if(!store)return;if(syncing){again=true;return}
+  if(!store||!VLock.isOpen)return;if(syncing){again=true;return}
   syncing=true;clearTimeout(pushT);const on=store;let status='ok';
   try{
     const d=await on.get();if(store!==on)return;
@@ -252,7 +254,7 @@ async function sync(){
     else if(r&&r.u!==st.base&&r.u!==st.u){
       if(st.u>st.base&&st.base){Object.assign(st,merge(r,personal(st)));st.u=Math.max(Date.now(),r.u+1);changed=true}
       else if(r.u>st.u){Object.assign(st,r);changed=true}}
-    if(st.u&&(!r||st.u!==r.u)){const u=st.u;await on.set({u,json:JSON.stringify(personal(st))});if(store!==on)return;st.base=u}else st.base=r?r.u:0;
+    if(st.u&&(!r||st.u!==r.u||d.bare)){const u=st.u;await on.set({u,json:JSON.stringify(personal(st))});if(store!==on)return;st.base=u}else st.base=r?r.u:0;
     persist();if(changed)render(true);
   }catch(e){status=e?.code==='permission-denied'?'denied':'waiting';if(store===on&&status==='waiting'){clearTimeout(pushT);pushT=setTimeout(sync,30000)}}
   finally{syncing=false;if(store===on&&!again&&st.u===st.base||store===on&&status!=='ok')setSync(status);if(again){again=false;sync()}}
@@ -458,7 +460,7 @@ me(){
     <section class="card stack"><p class="sub">Have ideas to make the app better? Share your feedback and contact us at <a href="mailto:${VLIN_LABS.email}?subject=Brief%20feedback">${VLIN_LABS.email}</a></p><a class="btn wide" href="mailto:${VLIN_LABS.email}?subject=Brief%20feedback">Share feedback</a></section>
     <h2>More from vLin Labs</h2>
     <a class="row" target="_blank" rel="noopener" href="${VLIN_LABS.url}">${appIcon(VLIN_LABS)}<span class="grow"><b>vLin Labs</b><span class="sub">See all our apps</span></span>${ic('out')}</a>
-  ${SITE?`<h2>Your data</h2><div class="card"><p class="sub" id="dataText">${dataText()}</p></div>`:''}
+  ${SITE?`<h2>Your data</h2><div class="card"><p class="sub" id="dataText">${dataText()}</p><div class="mt">${VLock.privacyHtml()}</div></div>`:''}
   <details class="card about"${open?' open':''}><summary>About Brief ${ic('chev')}</summary><div class="more stack"><p class="sub">${SITE?`Coins: Coinbase. Stocks and funds: Finnhub, once you turn on current prices. Charts, facts and prices with a date on them are a saved copy from ${md(M.stocks)}${M.rest<M.stocks?` (smaller companies ${md(M.rest)})`:''}.`:`Prices: Nasdaq, Yahoo Finance and Coinbase. The largest companies, funds and indexes are ${md(M.stocks)} closes. Other stocks are ${md(M.rest)}.`} Index membership can lag recent changes. For information only, not investment advice.</p></div></details>
   <section class="card support"><h2>Support Brief</h2><p>Brief is free to use. If it has helped you, a gift of any size helps us keep making it better.</p>
     <a class="btn main" href="${VLIN_SUPPORT.venmo}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg> Support on Venmo</a><a class="btn" href="${VLIN_SUPPORT.github}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg> GitHub Sponsors</a></section>
@@ -702,13 +704,13 @@ const FORMS={in:['Welcome back','Sign in'],up:['Create your account','Create acc
 /* A Google photo sits over the initials. If it fails to load, the initials show instead. */
 const avatar=(name,photo)=>`<span class="avatar" aria-hidden="true">${esc(String(name||'?').trim().split(/\s+/).slice(0,2).map(w=>[...w][0]||'').join('').toUpperCase())}${/^https:\/\//.test(photo||'')?`<img src="${esc(photo)}" alt="" referrerpolicy="no-referrer">`:''}</span>`;
 document.addEventListener('error',e=>{if(e.target.closest?.('.avatar'))e.target.remove()},true);
-const syncLine=()=>synced==='ok'?`<span class="ready">${ic('check')} Synced to your account</span>`:`<span class="sub">${synced==='denied'?'Your account isn’t accepting changes yet. They are safe on this device.':synced==='waiting'?'Waiting for a connection. Your changes are safe on this device.':'Syncing…'}</span>`;
+const syncLine=()=>VLock.status()?`<span class="sub">${VLock.status()}</span>`:synced==='ok'?`<span class="ready">${ic('check')} Synced and locked</span>`:`<span class="sub">${synced==='denied'?'Your account isn’t accepting changes yet. They are safe on this device.':synced==='waiting'?'Waiting for a connection. Your changes are safe on this device.':'Syncing…'}</span>`;
 function accountHtml(){
-  if(user)return`<div class="author">${avatar(user.displayName||user.email,user.photoURL)}<span><b class="clip">${esc(user.displayName||user.email)}</b>${user.displayName?`<span class="sub clip">${esc(user.email)}</span>`:''}</span></div><p id="syncLine" role="status">${syncLine()}</p><button class="btn wide" data-act="signout">Sign out</button>`;
+  if(user)return`<div class="author">${avatar(user.displayName||user.email,user.photoURL)}<span><b class="clip">${esc(user.displayName||user.email)}</b>${user.displayName?`<span class="sub clip">${esc(user.email)}</span>`:''}</span></div><p id="syncLine" role="status">${syncLine()}</p>${VLock.html()}<button class="btn wide" data-act="signout">Sign out</button>${VLock.removeHtml()}`;
   if(acct==='offline')return'<p class="sub">Connect to the internet to sign in.</p><button class="btn wide" data-act="retryauth">Try again</button>';
   if(acct!=='ready')return'<p class="sub">Checking your account…</p>';
   return'<p class="sub">Keeps your watchlist, shares, alerts and saved stories on all your devices. The same account works in the other vLin Labs apps.</p><a class="btn main wide" href="#signin">Sign in or create account</a>'}
-const dataText=()=>user?'Your watchlist, shares, alerts and saved stories are saved to your account and follow you to any device where you sign in.':'Your watchlist, shares, alerts and saved stories stay on this device. Sign in to keep them in your account.';
+const dataText=()=>user?'Your watchlist, shares and saved stories are locked on this device before they’re saved to your account, so only you can read them. Price alerts are not locked, because we have to read them to send them.':'Your watchlist, shares, alerts and saved stories stay on this device. Sign in to keep them in your account.';
 function paintAccount(){const a=$('#account');if(a)a.innerHTML=accountHtml();const d=$('#dataText');if(d)d.textContent=dataText()}
 /* Only the line changes, so the photo does not flicker. */
 function setSync(s){synced=s;const l=$('#syncLine');if(l)l.innerHTML=syncLine()}
@@ -718,12 +720,16 @@ function cloud(){
     try{const[a,u,f]=await Promise.all(['app','auth','firestore-lite'].map(n=>import(`${SDK}firebase-${n}.js`)));const app=a.initializeApp(FIREBASE);
       session=u.getAuth(app);fb={...u,...f,db:f.getFirestore(app)};fb.onAuthStateChanged(session,onUser)}
     catch{acct='offline';paintAccount()}finally{opening=null}})()}
+VLock.onchange=()=>{paintAccount();if(user)sync()};
+VLock.onleave=()=>{clearTimeout(pushT);store=null};
 function onUser(u){
-  user=u;acct='ready';VNotify.user(u&&{uid:u.uid,token:()=>u.getIdToken()});st.signedIn=!!u;synced='';
+  user=u;acct='ready';VNotify.user(u&&{uid:u.uid,token:()=>u.getIdToken()});VLock.user(u&&{ uid: u.uid, email: u.email || '', name: u.displayName || '', verified: u.emailVerified, token: () => u.getIdToken() });st.signedIn=!!u;synced='';
   if(u&&st.owner&&st.owner!==u.uid){Object.assign(st,personal(structuredClone(DEFAULT)),{owner:'',base:0});V.at=0;render(true)}   /* someone else's data never mixes in */
   persist();
   if(u){const ref=fb.doc(fb.db,'users',u.uid);
-    store={owner:u.uid,async get(){return(await fb.getDoc(ref)).data()?.brief||null},set:v=>fb.setDoc(ref,{brief:v},{merge:true})};sync()}
+    store={owner:u.uid,
+      async get(){const k=(await fb.getDoc(ref)).data()?.brief;if(!k)return null;if(!k.e)return{...k,bare:true};const v=await VLock.unpack('brief',k);return v&&{...v,bare:!!k.json}},
+      async set(v){const alert=JSON.parse(v.json).alert||{};await fb.setDoc(ref,{brief:{...await VLock.pack('brief',v,fb.Bytes),alert}},{mergeFields:['brief']})}};sync()}
   else store=null;
   if(route.name==='signin'&&u){location.hash='me';setTimeout(()=>scrollTo(0,0),60)}paintAccount()}
 const WRONG='Email or password is incorrect. If you signed up with Google, use that button.';
@@ -741,7 +747,7 @@ function submitAuth(){
 Object.assign(ACT,{
   google(){authRun(()=>{const p=new fb.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return fb.signInWithPopup(session,p)},'Signed in')},
   authform(v){email=$('#am').value.trim();form=v;render()},retryauth(){cloud()},
-  signout(){authRun(async()=>{await sync();await fb.signOut(session)},'Signed out')}});
+  async signout(){if(await VLock.leave())authRun(async()=>{await sync();await fb.signOut(session)},'Signed out')}});
 addEventListener('online',()=>{if(user)sync();else if(st.signedIn||route.name==='me')cloud()});
 
 /* ---------- pull down to refresh ---------- */
