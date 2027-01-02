@@ -1,4 +1,4 @@
-const CACHE = 'brief-v16';
+const CACHE = 'brief-v17';
 const DATA = 'brief-data'; // Stories and prices for offline use. Unlike CACHE, it stays when the app is updated.
 const ASSETS = ['./', 'lock.js?v=3', 'notify.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const LIVE = 'https://raw.githubusercontent.com/victor-v-lin/Brief/data/';

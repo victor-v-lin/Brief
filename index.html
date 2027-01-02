@@ -220,7 +220,7 @@ details.card.about{padding:0;margin-top:26px}summary{display:flex;align-items:ce
 /* ---------- setup ---------- */
 const $=(s,r=document)=>r.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={home:'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',news:'M5 4h11v16H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1zM16 9h4v9a2 2 0 0 1-4 0M7.500 8.500h5M7.500 12h5M7.500 15.500h5',chart:'M4 17l5-6 4 3.500L20 7M15.500 7H20v4.500',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c.7-3.500 3.400-5 7-5s6.300 1.500 7 5',mark:'M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z',back:'M14.500 5l-7 7 7 7',next:'M9.500 5l7 7-7 7',find:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.200 16.200 20.500 20.500',sync:'M20 6v5h-5M4 18v-5h5M18.500 10A7 7 0 0 0 6.300 7.700L4 10M5.500 14a7 7 0 0 0 12.200 2.300L20 14',star:'M12 4l2.500 5.200 5.700.7-4.200 3.900 1.100 5.700L12 16.700 6.900 19.500 8 13.800 3.800 9.900l5.700-.7z',play:'M8 5.500v13l10-6.500z',stop:'M7 7h10v10H7z',check:'M5 12.500l4.500 4.500L19 7.500',bell:'M6 17V11a6 6 0 0 1 12 0v6l1.500 1h-15zM10 20.500h4',x:'M6 6l12 12M18 6L6 18',out:'M8 16L18 6M9 6h9v9',chev:'M6 9l6 6 6-6'};
+const P={home:'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',news:'M5 4h11v16H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1zM16 9h4v9a2 2 0 0 1-4 0M7.500 8.500h5M7.500 12h5M7.500 15.500h5',chart:'M4 17l5-6 4 3.500L20 7M15.500 7H20v4.500',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c.7-3.500 3.400-5 7-5s6.300 1.500 7 5',mark:'M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z',back:'M14.500 5l-7 7 7 7',next:'M9.500 5l7 7-7 7',find:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.200 16.200 20.500 20.500',sync:'M20 6v5h-5M4 18v-5h5M18.500 10A7 7 0 0 0 6.300 7.700L4 10M5.500 14a7 7 0 0 0 12.200 2.300L20 14',star:'M12 4l2.500 5.200 5.700.7-4.200 3.900 1.100 5.700L12 16.700 6.900 19.500 8 13.800 3.800 9.900l5.700-.7z',play:'M8 5.500v13l10-6.500z',pause:'M9 6v12M15 6v12',check:'M5 12.500l4.500 4.500L19 7.500',bell:'M6 17V11a6 6 0 0 1 12 0v6l1.500 1h-15zM10 20.500h4',x:'M6 6l12 12M18 6L6 18',out:'M8 16L18 6M9 6h9v9',chev:'M6 9l6 6 6-6'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const CATS={us:'US',world:'World',business:'Business',tech:'Tech',science:'Science',health:'Health',sports:'Sports',bay:'Local',crypto:'Crypto'};
 const SECT=['Technology','Communication','Consumer','Staples','Health care','Financials','Industrials','Energy','Materials','Utilities','Real estate','Other'];
@@ -280,7 +280,7 @@ async function load(){
   const put=x=>{const o=INST.get(x.id);if(o?.fin||o?.live){const{p,c,at,fin,live}=o;Object.assign(x,{p,c,at,fin,live})}INST.set(x.id,x);return x.id};
   let ok=true;
   const sig=getJ('signals.json','signals').then(x=>{SIG=x;render(true)}).catch(()=>{});
-  const news=getJ('news.json','news').then(n=>{NEWS=n;render(true);keepOffline()}).catch(()=>{ok=false;failed=!NEWS.length;render(true)});
+  const news=getJ('news.json','news').then(n=>{NEWS=n;render(true);keepOffline();if(SITE&&!offline)loadVoices()}).catch(()=>{ok=false;failed=!NEWS.length;render(true)});
   try{
     const[a,s]=await Promise.all([getJ('assets.json','crypto'),getJ('stocks.json','at')]);
     ORDER=[...a.map(([id,n,k,p,c,h])=>{HIST.set(id,h);return put({id,n,k,p,c,at:k==='crypto'||id==='^VIX'?(id==='^VIX'?M.assets:M.crypto.slice(0,10)):M.assets})}),...s.map(([id,n,p,c,m,v,x,f])=>put({id,n,k:'stock',p,c,m,v,x,f,at:f&8?M.stocks:M.rest}))];
@@ -453,7 +453,7 @@ brief(){
   const n=b[i];return`<header class="head"><div>${backTo('today','Back')}</div><p class="sub">Daily brief · ${i+1} of ${b.length}</p></header>`+`<div class="bar" style="color:var(--main);margin:0 0 18px"><i style="width:${100*(i+1)/b.length}%"></i></div>`+article(n)},
 story(id){const n=byId(id);if(!n)return head('Story','Not available any more',backTo('news','Back'));
   const near3=same(n),rel=stories().filter(s=>s.id!==n.id&&!near3.includes(s)&&okStory(s)&&(s.c===n.c||s.k?.some(k=>n.k?.includes(k)))).sort((a,b)=>!!b.f-!!a.f).slice(0,3);
-  return`<header class="head"><div>${backTo('news','Back')}</div><div class="acts">${canTalk?rnd('talk',talking?'stop':'play',talking?'Stop listening':'Listen'):''}${rnd('savestory','mark','Save story',st.saved[id])}</div></header>`+article(n,true)+(rel.length?`<h2>Related</h2>${rel.map(storyRow).join('')}`:'')},
+  return`<header class="head"><div>${backTo('news','Back')}</div><div class="acts">${canTalk||clips.has(id)?rnd('talk',talking&&!talking.paused?'pause':'play',talking&&!talking.paused?'Pause':talking?'Keep listening':'Listen'):''}${rnd('savestory','mark','Save story',st.saved[id])}</div></header>`+article(n,true)+(rel.length?`<h2>Related</h2>${rel.map(storyRow).join('')}`:'')},
 news(){return head('News',`${NEWS.length||st.news.length?`${mine().length} stories in your topics`:'Getting the latest'}${off()}`,(ai?rnd('getnews','sync','Get the latest news'):SITE?rnd('reload','sync','Refresh'):''))
   +`<label class="search">${ic('find')}<input id="q" type="search" placeholder="Search stories" aria-label="Search stories" autocomplete="off" value="${esc(V.q)}"></label>`
   +chips('cat',V.cat,[['all','For you'],...(stories().some(n=>n.f)?[['full','Full stories']]:[]),['saved','Saved'],...['bay',...st.follow].filter((c,i,a)=>st.follow.includes(c)&&a.indexOf(c)===i).map(c=>[c,CATS[c]])])+(V.cat==='bay'?chips('area',st.area,Object.entries(AREA)):'')+`<div id="list" class="rows">${newsList()}</div>`},
@@ -494,7 +494,7 @@ me(){
     <h2>More from vLin Labs</h2>
     <a class="row" target="_blank" rel="noopener" href="${VLIN_LABS.url}">${appIcon(VLIN_LABS)}<span class="grow"><b>vLin Labs</b><span class="sub">See all our apps</span></span>${ic('out')}</a>
   ${SITE&&!TEST?`<h2>Your data</h2><div class="card"><p class="sub" id="dataText">${dataText()}</p><div class="mt">${VLock.privacyHtml()}</div></div>`:''}
-  <details class="card about"${open?' open':''}><summary>About Brief ${ic('chev')}</summary><div class="more stack"><p class="sub">${SITE?`Coins: Coinbase. Stock and fund charts: TradingView, delayed. Your own list: Finnhub, once you turn on current prices. Facts with a date on them are a saved copy from ${md(M.stocks)}${M.rest<M.stocks?` (smaller companies ${md(M.rest)})`:''}.`:`Prices: Nasdaq, Yahoo Finance and Coinbase. The largest companies, funds and indexes are ${md(M.stocks)} closes. Other stocks are ${md(M.rest)}.`} Index membership can lag recent changes. For information only, not investment advice.</p></div></details>
+  <details class="card about"${open?' open':''}><summary>About Brief ${ic('chev')}</summary><div class="more stack"><p class="sub">${SITE?`Coins: Coinbase. Stock and fund charts: TradingView, delayed. Your own list: Finnhub, once you turn on current prices. Facts with a date on them are a saved copy from ${md(M.stocks)}${M.rest<M.stocks?` (smaller companies ${md(M.rest)})`:''}.`:`Prices: Nasdaq, Yahoo Finance and Coinbase. The largest companies, funds and indexes are ${md(M.stocks)} closes. Other stocks are ${md(M.rest)}.`} ${SITE?'Full stories are read aloud by Kokoro, an AI voice, so names can come out wrong. ':''}Index membership can lag recent changes. For information only, not investment advice.</p></div></details>
   <section class="card support"><h2>Support Brief</h2><p>Brief is free to use. If it has helped you, a gift of any size helps us keep making it better.</p>
     <a class="btn main" href="${VLIN_SUPPORT.venmo}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg> Support on Venmo</a><a class="btn" href="${VLIN_SUPPORT.github}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg> GitHub Sponsors</a></section>
   </div></div><p class="foot">${logo}Brief by vLin Labs, © 2026</p>`},
@@ -530,6 +530,7 @@ function paintFull(box,n){
   const f=fulls.get(n.id);if(f===null||f===undefined){box.innerHTML='<p class="sub">Loading the full story…</p>';return}
   if(!f){box.innerHTML=`<p class="sub">${offline?'You’re offline, and this story was not saved yet. It will load once you’re back online.':'The full story did not load. You can still open it at the source.'}</p>`;return}
   box.innerHTML=`<p class="sub">By ${esc(f.by)}, <a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.src)}</a> · ${f.min} min read</p><p class="sub">This story was originally published by <a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.src)}</a>.${n.src==='CalMatters'?' <a href="https://calmatters.org/subscribe-to-calmatters/" target="_blank" rel="noopener">Sign up for their newsletters</a>.':''}</p><div class="full"></div><p class="fine">${f.gaps?'Photos, charts and video':'Photos'} are on the <a href="${esc(n.u)}" target="_blank" rel="noopener">original page</a>. Shared under <a href="${/^https:/.test(f.licurl)?esc(f.licurl):'#'}" target="_blank" rel="noopener">${esc(f.lic)}</a>.</p>`;
+  clipFor(n);
   safe(new DOMParser().parseFromString(f.html,'text/html').body,box.querySelector('.full'));
   /* The Conversation asks everyone who shares its articles to include this view counter. */
   if(/^https:\/\/counter\.theconversation\.com\/content\/\d+\/count\.gif/.test(f.counter)){const i=new Image(1,1);i.alt='';i.referrerPolicy='no-referrer-when-downgrade';i.style.cssText='border:0;width:1px;height:1px';i.src=f.counter;box.append(i)}}
@@ -646,13 +647,41 @@ async function ask(prompt,btn){
 const STYLE='Plain text only, no markdown, no bullet symbols. Short sentences. Neutral tone. If something is disputed, say who says what. Do not guess: if you are unsure, say so.';
 
 /* ---------- listen ---------- */
-const canTalk='speechSynthesis'in window&&'SpeechSynthesisUtterance'in window;let talking=false;
-function hush(){talking=false;if(canTalk)speechSynthesis.cancel()}
+/* Full stories have recordings in a natural voice, made by scripts/voice.py and kept in the "voice" branch. Headlines, stories
+   not recorded yet, and anything offline use the best voice this device offers. */
+const VOICE='https://raw.githubusercontent.com/victor-v-lin/Brief/voice/',player=new Audio(),clips=new Set();player.preload='none';   /* one player, started by a tap, as phones ask */
+const canTalk='speechSynthesis'in window&&'SpeechSynthesisUtterance'in window;let talking=false,RECORDED={};
+const loadVoices=()=>one(VOICE+'voice.json?t='+Math.floor(Date.now()/3e5)).then(v=>{RECORDED=v;const b=$('#full'),n=b&&byId(b.dataset.id);if(n)clipFor(n)}).catch(()=>{});
+/* A recording counts only if it was made from exactly these words. The same sum is in scripts/voice.py. */
+async function clipFor(n){const f=fulls.get(n.id),r=RECORDED[n.id];clips.delete(n.id);if(!f||!r)return;
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${n.t}\n${f.by}\n${f.html}`));if([...new Uint8Array(h)].slice(0,6).map(b=>b.toString(16).padStart(2,'0')).join('')===r[0])clips.add(n.id)}
+function quiet(){player.onended=player.onerror=player.onpause=player.onplay=null;player.pause();if(canTalk)speechSynthesis.cancel()}
+function hush(){if(!talking)return;talking=false;quiet();if('mediaSession'in navigator){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}}
 /* Redraws the buttons on top and leaves the page under them alone. */
-function headOnly(){const t=document.createElement('template');t.innerHTML=PAGE[route.name](route.arg);const a=$('.head'),b=t.content.querySelector('.head');if(a&&b)a.replaceWith(b)}
-function talk(n){if(talking){hush();return headOnly()}
+function headOnly(){if(route.name!=='story')return;const t=document.createElement('template');t.innerHTML=PAGE[route.name](route.arg);const a=$('.head'),b=t.content.querySelector('.head');if(a&&b)a.replaceWith(b)}
+function bestVoice(){const all=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),us=all.filter(v=>/^en[-_]US/i.test(v.lang));
+  for(const re of[/premium/i,/enhanced|natural/i,/^google/i,/^(ava|zoe|samantha)\b/i]){const v=us.find(v=>re.test(v.name));if(v)return v}return us.find(v=>v.default)||us[0]||all[0]}
+function readOut(t,i){
+  quiet();t.clip=false;t.i=i;if(!canTalk){hush();headOnly();return toast('Listening needs a connection for this story.')}
+  const next=()=>{if(talking!==t||t.paused)return;if(t.i>=t.parts.length){hush();return headOnly()}
+    const u=t.said=new SpeechSynthesisUtterance(t.parts[t.i]),v=bestVoice();if(v)u.voice=v;u.lang=v?.lang||'en-US';
+    u.onend=()=>{if(t.said===u&&!t.paused){t.i++;next()}};u.onerror=()=>{if(talking===t&&t.said===u&&!t.paused){hush();headOnly()}};speechSynthesis.speak(u)};next()}
+function pauseTalk(){const t=talking;if(!t||t.paused)return;t.paused=true;if(t.clip)player.pause();else speechSynthesis.cancel();headOnly()}
+function resumeTalk(){const t=talking;if(!t||!t.paused)return;t.paused=false;if(t.clip)player.play().catch(()=>{});else readOut(t,t.i);headOnly()}
+function talk(n){
+  if(talking)return talking.paused?resumeTalk():pauseTalk();
   const body=$('#full .full'),parts=[n.t,...(body?[...body.children].map(e=>e.textContent):[n.s])].flatMap(t=>t.match(/.{1,220}(?:[.!?…]["”’)]*\s|\s|$)/gs)||[]).map(t=>t.trim()).filter(Boolean);
-  talking=true;const run=talking={};let i=0;const next=()=>{if(talking!==run)return;if(i>=parts.length){talking=false;return headOnly()}const u=new SpeechSynthesisUtterance(parts[i++]);u.lang='en-US';u.onend=next;u.onerror=()=>{if(talking===run){talking=false;headOnly()}};speechSynthesis.speak(u)};next();headOnly()}
+  const t=talking={parts,i:0,paused:false,clip:clips.has(n.id)};
+  if(t.clip){
+    const r=RECORDED[n.id],lost=()=>{if(talking!==t||!t.clip)return;   /* no connection: the device goes on from about the same place */
+      const all=parts.join('').length,at=(player.currentTime||0)/r[1]*all;let i=0,sum=0;while(i<parts.length-1&&sum+parts[i].length<at)sum+=parts[i++].length;readOut(t,i)};
+    quiet();player.src=`${VOICE}${n.id}.mp3?k=${r[0]}`;player.onerror=lost;player.onended=()=>{hush();headOnly()};
+    player.onpause=()=>{if(talking===t&&!player.ended&&!player.error&&!t.paused){t.paused=true;headOnly()}};player.onplay=()=>{if(talking===t&&t.paused){t.paused=false;headOnly()}};   /* headphones, calls and the lock screen */
+    player.play().catch(e=>{if(talking!==t)return;if(e.name==='NotAllowedError'){t.paused=true;headOnly()}else if(e.name!=='AbortError')lost()})}
+  else readOut(t,0);
+  if('mediaSession'in navigator&&talking){const m=navigator.mediaSession;m.metadata=new MediaMetadata({title:n.t,artist:n.src,album:'Brief',artwork:[{src:new URL('icons/icon-512.png',document.baseURI).href,sizes:'512x512',type:'image/png'}]});
+    for(const[k,f]of[['play',resumeTalk],['pause',pauseTalk],['stop',()=>{hush();headOnly()}],['seekbackward',()=>{if(talking.clip)player.currentTime=Math.max(0,player.currentTime-15)}],['seekforward',()=>{if(talking.clip)player.currentTime+=15}]])try{m.setActionHandler(k,f)}catch{}}
+  headOnly()}
 
 /* ---------- routing ---------- */
 let drawn=false,route={name:'today',arg:''},lastTab='today';const pos={};

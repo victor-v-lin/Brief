@@ -1,0 +1,54 @@
+name: Record stories
+# Reads new full stories aloud with Kokoro and keeps the recordings in the "voice" branch. To stop, disable this workflow.
+on:
+  workflow_run:
+    workflows: [Update news]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: voice
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Get the stories and the recordings so far
+        run: |
+          mkdir news out
+          git fetch -q --depth 1 origin data && git archive FETCH_HEAD news.json full | tar -x -C news
+          if git fetch -q --depth 1 origin voice; then git archive FETCH_HEAD | tar -x -C out; fi
+      - uses: actions/cache@v4
+        with:
+          path: model
+          key: kokoro-v1.0
+      - name: Get the voice
+        run: |
+          mkdir -p model && cd model
+          at=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+          for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f $f ] || curl -fsSLO --retry 3 $at/$f; done
+          sha256sum -c <<'SUMS'
+          7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5  kokoro-v1.0.onnx
+          bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d  voices-v1.0.bin
+          SUMS
+      - name: Install
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip install -q kokoro-onnx==0.7.0
+          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -qy ffmpeg; }
+      - name: Record what is new
+        id: record
+        shell: bash  # so a failed recording fails the step, not just the log
+        run: /tmp/v/bin/python scripts/voice.py news out model 25 | tee log && tail -1 log >> "$GITHUB_OUTPUT"
+      # One commit, replaced each time, so the repo never grows.
+      - name: Save to the voice branch
+        if: steps.record.outputs.changed == 'true'
+        run: |
+          cd out && git init -q -b voice
+          git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A && git commit -qm "Voice $(date -u +%FT%RZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" voice
