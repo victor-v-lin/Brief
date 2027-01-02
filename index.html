@@ -101,7 +101,7 @@ input::placeholder{color:var(--muted);opacity:1}
 .fine{font-size:.82em;color:var(--muted);margin:14px 4px 0}
 .price{font:700 2.5em/1.1 var(--serif);font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.02em}
 .chart{width:100%;height:190px;display:block;touch-action:pan-y;margin:14px 0 10px;overflow:visible}
-.chart .ln{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+#tv{height:400px;margin:0 -8px}#tv .sub{padding:0 8px}.chart .ln{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 .chart .ar{fill:currentColor;opacity:.09}.chart line{stroke:var(--muted);stroke-dasharray:3 4}
 .stats div{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.92em}
 .stats div:last-child{border:0}
@@ -263,7 +263,8 @@ async function sync(){
 /* ---------- data ---------- */
 let NEWS=[],INST=new Map(),HIST=new Map(),ORDER=[],loaded=false,failed=false,ai=null,aiWeb=false;
 const D0=d=>new Date(BASE+d*DAY).toISOString().slice(0,10);
-const SITE=!window.claude&&/github\.io$/.test(location.hostname);
+const TEST=!window.claude&&/(^|\.)githack\.com$|^localhost$/.test(location.hostname);   /* a preview copy: no account, no key, no alerts */
+const SITE=TEST||(!window.claude&&/github\.io$/.test(location.hostname));
 /* On the website, a scheduled job keeps the "data" branch fresh. The copies beside this page are the fallback. */
 const LIVE='https://raw.githubusercontent.com/victor-v-lin/Brief/data/';
 let M={stocks:'2026-12-29',rest:'2026-12-16',assets:'2026-12-29',crypto:'2026-12-30T10:50:00Z',at:'',closed:true},gotAt=0;
@@ -312,6 +313,24 @@ const big=b=>b>=1000?`$${(b/1000).toFixed(2)}T`:b>=1?`$${b.toFixed(b<10?1:0)}B`:
 const vol=k=>k>=1e6?(k/1e6).toFixed(1)+'B':k>=1000?(k/1000).toFixed(1)+'M':k+'K';
 const md=s=>{const[y,m,d]=s.slice(0,10).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
 const hm=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+/* TradingView's free chart, for stocks and funds. Its frame keeps TradingView's logo, as its terms ask. Indexes and coins keep Brief's own chart. */
+const tvSym=id=>{const q=INST.get(id);return(q.k==='fund'?(['QQQ','VGIT'].includes(id)?'NASDAQ':'AMEX'):q.f&4?'NASDAQ':'NYSE')+':'+id};
+const tvOn=id=>SITE&&/stock|fund/.test(INST.get(id)?.k);
+function tvDraw(){
+  const box=$('#tv');if(!box)return;const id=box.dataset.id,dark=document.documentElement.dataset.theme==='dark',s=document.createElement('script'),w=document.createElement('div'),h=document.createElement('div');
+  w.className='tradingview-widget-container';h.className='tradingview-widget-container__widget';w.style.height=h.style.height='100%';
+  s.src='https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js';s.async=true;
+  s.textContent=JSON.stringify({symbols:[[Q(id).n,tvSym(id)+'|1M']],chartOnly:!!Q(id).fin,width:'100%',height:'100%',autosize:true,locale:'en',colorTheme:dark?'dark':'light',isTransparent:true,showVolume:false,showMA:false,hideDateRanges:false,hideMarketStatus:true,hideSymbolLogo:true,scalePosition:'right',scaleMode:'Normal',chartType:'area',lineWidth:2,fontSize:'12',valuesTracking:'1',changeMode:'price-and-percent',dateRanges:['1d|1','1m|30','3m|60','12m|1D','60m|1W']});
+  s.onerror=()=>{box.innerHTML='<p class="sub">The chart did not load. Check your connection, or open it at TradingView below.</p>';box.style.height='auto'};
+  w.append(h,s);box.replaceChildren(w);box.dataset.look=dark+'|'+!!Q(id).fin}
+/* Redraws a stock page around the chart, so a background update does not reload it. */
+function aroundTv(){
+  const box=$('#tv'),q=box&&Q(box.dataset.id);if(!box||box.dataset.id!==route.arg||box.dataset.look!==(document.documentElement.dataset.theme==='dark')+'|'+!!q.fin)return false;
+  const t=document.createElement('template');t.innerHTML=PAGE.stock(route.arg);const nt=t.content.querySelector('.tvcard'),ot=$('.tvcard');if(!nt)return false;
+  for(const sel of['.head','.cols>div:nth-child(2)']){const a=$(sel),b=t.content.querySelector(sel);if(a&&b)a.replaceWith(b)}
+  while(ot.nextSibling)ot.nextSibling.remove();while(nt.nextSibling)ot.after(nt.parentNode.lastChild);
+  const a=ot.querySelector(':scope>.price'),b=nt.querySelector(':scope>.price');if(a&&b){a.nextElementSibling.replaceWith(b.nextElementSibling);a.replaceWith(b)}
+  return true}
 const asOf=q=>q.fin?`Finnhub, ${hm(q.fin)}`:q.live?`Coinbase, ${hm(q.live)}`:q.web?`Web price, checked ${new Date(q.web).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:q.k==='crypto'?`As of ${hm(M.crypto)}`:!M.closed&&q.at===M.stocks?`Delayed, updated ${hm(M.at)}`:`${md(q.at)} close`;
 function ago(d){if(d.length<=10)return md(d);const m=(Date.now()-Date.parse(d))/6e4;return!isFinite(m)?'':m<1?'Now':m<60?`${m|0}m ago`:m<1440?`${m/60|0}h ago`:new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
 /* price points for one range, ending on the newest price */
@@ -436,31 +455,31 @@ stock(id){
   const fl=q.f||0,rows=[[SITE?`Highest close, year to ${md(M.stocks)}`:'Highest close, 1 year',y.length>1&&full?money(Math.max(...y),q.k):0],[SITE?`Lowest close, year to ${md(M.stocks)}`:'Lowest close, 1 year',y.length>1&&full?money(Math.min(...y),q.k):0],['Change, 1 year',full&&y1!=null?pct(y1):0],[id==='^GSPC'?'':SITE?`S&amp;P 500, year to ${md(M.stocks)}`:'S&amp;P 500 change, 1 year',id!=='^GSPC'&&sp!=null?pct(sp):0],[`Market value, ${md(M.stocks)}`,q.m?big(q.m):0],[`Volume, ${md(M.rest)}`,q.v?vol(q.v):0],['Sector',q.x!=null?SECT[q.x]:0],['Listed in',[fl&2&&'Dow',fl&1&&'S&P 500',fl&4&&'Nasdaq'].filter(Boolean).join(', ')||(q.k==='stock'?'NYSE':0)]].filter(r=>r[1]);
   return`<header class="head"><div>${backTo('markets','Back')}</div><div class="acts">${ai&&q.k?rnd('getone','sync','Get the latest price'):''}${rnd('watch','star',on?'Remove from watchlist':'Add to watchlist',on)}</div></header>
   <h1>${esc(q.k==='index'?q.n:sym(id))}</h1><p class="sub mb">${esc(q.k==='index'?'Index':q.n)}</p>
-  <div class="cols"><div><div class="card"><div class="price">${money(q.p,q.k)}</div><p id="cap" class="${cls(q.c)}" style="font-weight:600">${pct(q.c)} <span class="sub">${q.k==='crypto'?'24 hours':'on the day'}</span></p>
+  <div class="cols"><div>${tvOn(id)?`<div class="card tvcard">${q.fin?`<div class="price">${money(q.p,q.k)}</div><p class="${cls(q.c)}" style="font-weight:600">${pct(q.c)} <span class="sub">on the day, ${esc(asOf(q))}</span></p>`:''}<div id="tv" data-id="${esc(id)}"><p class="sub">Loading the chart…</p></div><p class="fine" style="margin:12px 0 0">Delayed prices and chart by <a href="https://www.tradingview.com/symbols/${tvSym(id).replace(':','-')}/" target="_blank" rel="noopener">TradingView</a>.</p></div>`:`<div class="card"><div class="price">${money(q.p,q.k)}</div><p id="cap" class="${cls(q.c)}" style="font-weight:600">${pct(q.c)} <span class="sub">${q.k==='crypto'?'24 hours':'on the day'}</span></p>
   ${s.length>1?`<svg id="chart" class="chart ${cls(c)}" role="img" aria-label="${esc(sym(id))} price over ${V.range}, ${pct(c)}"></svg><p class="sub mb" id="scrub">${V.range}: <b class="${cls(c)}">${pct(c)}</b></p>${seg('range',V.range,Object.keys(RANGE).map(r=>[r,r]))}`:`<p class="sub mt">${HIST.size<100?'Loading the chart…':'No price history for this one.'}</p>`}
-  <p class="fine" style="margin:12px 0 0">${esc(asOf(q))}${SITE&&!st.key&&q.k!=='crypto'?' · <a href="#prices">Get current prices</a>':''}</p></div>
+  <p class="fine" style="margin:12px 0 0">${esc(asOf(q))}${SITE&&!TEST&&!st.key&&q.k!=='crypto'?' · <a href="#prices">Get current prices</a>':''}</p></div>`}
   ${SIG&&SIGOF[id]?`<h2>Buy signal</h2>${sigRow(SIGOF[id])}`:''}
   <h2>Key facts</h2><div class="card" style="padding:8px 20px"><div class="stats">${rows.map(r=>`<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div></div>
   ${ai?`<h2>What’s going on</h2><div class="card"><p class="sub" id="aihint">A short read on recent news, with sources.</p><div class="ai" id="aiout"></div><div class="src" id="aisrc"></div><button class="btn wide mt" data-act="askstock">Catch me up on ${esc(sym(id))}</button></div>`:''}
   </div><div>${q.k==='index'?'':`<h2>Your shares</h2><form class="card" data-form="hold">${h.n?`<div class="two mb"><span><b style="font-size:1.3em">${money(h.n*q.p)}</b>${q.k!=='crypto'&&q.at<tradeDay()&&!q.web?` <span class="sub">at ${md(q.at)} price</span>`:''}</span>${h.c?`<b class="${cls(q.p-h.c)}">${money(h.n*(q.p-h.c))} (${pct(100*(q.p/h.c-1))})</b>`:''}</div>`:''}<div class="fields"><label class="field">${q.k==='crypto'?'Amount':'Shares'}<input id="hn" inputmode="decimal" placeholder="0" value="${h.n??''}"></label><label class="field">Average cost<input id="hc" inputmode="decimal" placeholder="$" value="${h.c??''}"></label></div><button class="btn wide mt">Save</button></form>`}
-  <h2>Price alert</h2><form class="card" data-form="alert"><div class="fields"><label class="field">Rises to<input id="ah" inputmode="decimal" placeholder="${(q.p*1.1).toPrecision(3)*1}" value="${al.hi??''}"></label><label class="field">Falls to<input id="al" inputmode="decimal" placeholder="${(q.p*.9).toPrecision(3)*1}" value="${al.lo??''}"></label></div><button class="btn wide mt">Save alert</button><p class="fine" style="margin:12px 0 0">Brief checks alerts when it gets new prices, and shows them on Today.${SITE&&!st.key&&q.k!=='crypto'?' Stock alerts need <a href="#prices">current prices</a> turned on.':''}</p></form>
+  <h2>Price alert</h2><form class="card" data-form="alert"><div class="fields"><label class="field">Rises to<input id="ah" inputmode="decimal" placeholder="${(q.p*1.1).toPrecision(3)*1}" value="${al.hi??''}"></label><label class="field">Falls to<input id="al" inputmode="decimal" placeholder="${(q.p*.9).toPrecision(3)*1}" value="${al.lo??''}"></label></div><button class="btn wide mt">Save alert</button><p class="fine" style="margin:12px 0 0">Brief checks alerts when it gets new prices, and shows them on Today.${SITE&&!TEST&&!st.key&&q.k!=='crypto'?' Stock alerts need <a href="#prices">current prices</a> turned on.':''}</p></form>
   ${nw.length?`<h2>In the news</h2>${nw.map(storyRow).join('')}`:''}</div></div><p class="fine">For information only, not investment advice.</p>`},
 me(){
   const sv=Object.values(st.saved),open=$('#app details')?.open,iphone=/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone;
   return head('Me','Progress and settings')
   +`<div class="cols"><div><div class="nums"><div><b>${Object.keys(st.read).length}</b><span>Read</span></div><div><b>${sv.length}</b><span>Saved</span></div><div><b>${st.watch.length}</b><span>Watching</span></div></div>`
-  +(SITE?`<h2>Account</h2><section class="card stack" id="account">${accountHtml()}</section>`:'')
+  +(TEST?'<h2>Test version</h2><div class="card"><p class="sub">This is a preview of Brief. Sign-in, price keys and notifications are off here.</p></div>':'')+(SITE&&!TEST?`<h2>Account</h2><section class="card stack" id="account">${accountHtml()}</section>`:'')
   +`<h2>Settings</h2><div class="card"><div class="setting"><span>Appearance</span>${seg('theme',st.theme,[['auto','Auto'],['light','Light'],['dark','Dark']])}</div><div class="setting"><span>Text size</span>${seg('size',st.size,[['small','Small'],['normal','Medium'],['large','Large']])}</div>${SITE?`<div class="setting"><span>Current prices</span><a class="link" href="#prices">${!st.key?'Turn on':keyBad?'Check key':'On'}</a></div>`:''}</div>
-  ${SITE?`<div id="notify">${VNotify.html()}</div>`:''}<h2>Your area</h2><div class="card"><div class="chips wrap">${Object.entries(AREA).map(([k,l])=>`<button class="chip" data-act="area" data-v="${k}" aria-pressed="${st.area===k}">${esc(l)}</button>`).join('')}</div><p class="sub mt">Local news from here comes first.</p></div>
+  ${SITE&&!TEST?`<div id="notify">${VNotify.html()}</div>`:''}<h2>Your area</h2><div class="card"><div class="chips wrap">${Object.entries(AREA).map(([k,l])=>`<button class="chip" data-act="area" data-v="${k}" aria-pressed="${st.area===k}">${esc(l)}</button>`).join('')}</div><p class="sub mt">Local news from here comes first.</p></div>
   <h2>Topics you follow</h2><div class="card"><div class="chips wrap">${Object.entries(CATS).map(([k,l])=>`<button class="chip" data-act="follow" data-v="${k}" aria-pressed="${st.follow.includes(k)}">${l}</button>`).join('')}</div></div>
   <h2>Muted words</h2><form class="card" data-form="mute"><p class="sub mb">Stories with these words stay hidden.</p>${st.mute.length?`<div class="chips wrap mb">${st.mute.map(m=>`<button type="button" class="chip" data-act="unmute" data-v="${esc(m)}" aria-label="Unmute ${esc(m)}">${esc(m)} ✕</button>`).join('')}</div>`:''}<div class="fields"><label class="field">Word or phrase<input id="mw" maxlength="40" autocomplete="off"></label><button class="btn" style="align-self:end">Mute</button></div></form>
   </div><div><div class="two"><h2>Saved stories</h2></div>${sv.length?sv.sort((a,b)=>b.savedAt-a.savedAt).map(storyRow).join(''):'<div class="card sub">Tap the bookmark on a story to keep it here.</div>'}
-  ${iphone&&SITE?'<h2>Add to your Home Screen</h2><div class="card"><p class="sub">In Safari, tap Share, then Add to Home Screen. Brief opens full screen like an app.</p></div>':''}
+  ${iphone&&SITE&&!TEST?'<h2>Add to your Home Screen</h2><div class="card"><p class="sub">In Safari, tap Share, then Add to Home Screen. Brief opens full screen like an app.</p></div>':''}
   <h2>Help us improve</h2>
     <section class="card stack"><p class="sub">Have ideas to make the app better? Share your feedback and contact us at <a href="mailto:${VLIN_LABS.email}?subject=Brief%20feedback">${VLIN_LABS.email}</a></p><a class="btn wide" href="mailto:${VLIN_LABS.email}?subject=Brief%20feedback">Share feedback</a></section>
     <h2>More from vLin Labs</h2>
     <a class="row" target="_blank" rel="noopener" href="${VLIN_LABS.url}">${appIcon(VLIN_LABS)}<span class="grow"><b>vLin Labs</b><span class="sub">See all our apps</span></span>${ic('out')}</a>
-  ${SITE?`<h2>Your data</h2><div class="card"><p class="sub" id="dataText">${dataText()}</p><div class="mt">${VLock.privacyHtml()}</div></div>`:''}
+  ${SITE&&!TEST?`<h2>Your data</h2><div class="card"><p class="sub" id="dataText">${dataText()}</p><div class="mt">${VLock.privacyHtml()}</div></div>`:''}
   <details class="card about"${open?' open':''}><summary>About Brief ${ic('chev')}</summary><div class="more stack"><p class="sub">${SITE?`Coins: Coinbase. Stocks and funds: Finnhub, once you turn on current prices. Charts, facts and prices with a date on them are a saved copy from ${md(M.stocks)}${M.rest<M.stocks?` (smaller companies ${md(M.rest)})`:''}.`:`Prices: Nasdaq, Yahoo Finance and Coinbase. The largest companies, funds and indexes are ${md(M.stocks)} closes. Other stocks are ${md(M.rest)}.`} Index membership can lag recent changes. For information only, not investment advice.</p></div></details>
   <section class="card support"><h2>Support Brief</h2><p>Brief is free to use. If it has helped you, a gift of any size helps us keep making it better.</p>
     <a class="btn main" href="${VLIN_SUPPORT.venmo}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg> Support on Venmo</a><a class="btn" href="${VLIN_SUPPORT.github}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg> GitHub Sponsors</a></section>
@@ -528,7 +547,7 @@ function marketBody(){
   if(V.tab==='watch'){
     const h=Object.entries(st.hold).filter(([i,x])=>x.n&&Q(i));let v=0,c=0,vc=0,d=0;
     for(const[i,x]of h){const q=Q(i),a=x.n*q.p;v+=a;d+=a-a/(1+q.c/100);if(x.c){c+=x.n*x.c;vc+=a}}
-    return`<div class="tiles mb">${(SITE?['SPY','QQQ','DIA','IWM','BTC-USD','ETH-USD']:['^GSPC','^IXIC','^DJI','^RUT','^VIX','BTC-USD']).map(tile).join('')}</div>`+(SIG?`<div class="group mb">${sigRow('sp')}${sigRow('ndx')}</div>`:'')+tabs+(SITE&&!st.key?`<a class="alert" href="#prices" style="text-decoration:none">${ic('chart')}<span>Prices in this list are from ${md(M.stocks)}. Turn on current prices</span>${ic('next')}</a>`:'')
+    return`<div class="tiles mb">${(SITE?['SPY','QQQ','DIA','IWM','BTC-USD','ETH-USD']:['^GSPC','^IXIC','^DJI','^RUT','^VIX','BTC-USD']).map(tile).join('')}</div>`+(SIG?`<div class="group mb">${sigRow('sp')}${sigRow('ndx')}</div>`:'')+tabs+(SITE&&!TEST&&!st.key?`<a class="alert" href="#prices" style="text-decoration:none">${ic('chart')}<span>Prices in this list are from ${md(M.stocks)}. Turn on current prices</span>${ic('next')}</a>`:'')
     +(h.length?`<div class="card mb"><p class="sub">Your portfolio</p><div class="price" style="font-size:2em">${money(v)}</div><p style="font-weight:600"><span class="${cls(d)}">${d>0?'+':''}${money(d)} ${SITE&&!st.key?`on ${md(M.stocks)}`:'latest day'}</span>${c?` · <span class="${cls(vc-c)}">${vc-c>0?'+':''}${money(vc-c)} in all</span>`:''}</p></div>`:'')
     +(st.watch.length?st.watch.map(i=>instRow(i)).join(''):'<div class="empty"><b>Your watchlist is empty</b>Search for a company, then tap the star.</div>')
     +'<p class="fine">Trend lines show 30 days. Open one to add shares or a price alert.</p>'}
@@ -623,7 +642,7 @@ function talk(n){if(talking){hush();return headOnly()}
 
 /* ---------- routing ---------- */
 let drawn=false,route={name:'today',arg:''},lastTab='today';const pos={};
-function parse(){const h=location.hash.slice(1),i=h.indexOf('-');if(i>0){const k=h.slice(0,i),a=h.slice(i+1);if(k==='story'||k==='signal')return{name:k,arg:a};if(k==='stock')return{name:k,arg:ORDER.find(x=>slug(x)===a)||''}}return{name:['today','news','markets','me','brief','signin','prices'].includes(h)?h:'today',arg:''}}
+function parse(){const h=location.hash.slice(1),i=h.indexOf('-');if(i>0){const k=h.slice(0,i),a=h.slice(i+1);if(k==='story'||k==='signal')return{name:k,arg:a};if(k==='stock')return{name:k,arg:ORDER.find(x=>slug(x)===a)||''}}return{name:['today','news','markets','me','brief','signin','prices'].includes(h)?TEST&&/signin|prices/.test(h)?'me':h:'today',arg:''}}
 let old='';
 function go(){hush();ctl?.abort();pos[old]=scrollY;const was=old;old=location.hash;route=parse();
   if(route.name==='brief'&&was!==old){brief();V.at=st.brief.done>=5?0:st.brief.done||0}
@@ -637,6 +656,7 @@ function render(quiet){
     const f=document.activeElement;if(f?.matches?.('#app input')&&f.id!=='q'&&f.id!=='mq')return;   /* never wipe a form being filled in */
     if(f?.id==='q'){$('#list').innerHTML=newsList();return}if(f?.id==='mq'){if(loaded)$('#mlist').innerHTML=marketBody();return}
     if($('#aiout')?.textContent||$('#aihint')?.textContent.startsWith('Reading'))return}
+  if(route.name==='stock'&&aroundTv())return;
   drawn=loaded;const cx=[...document.querySelectorAll('.chips')].map(c=>c.scrollLeft);
   app.innerHTML=PAGE[route.name](route.arg);
   app.classList.toggle('enter',!quiet);
@@ -649,7 +669,7 @@ function render(quiet){
   $('#dock').innerHTML=route.name==='brief'&&(V.at??0)<brief().length?`<button data-act="prev">${ic('back')}Back</button><button class="go" data-act="nextstory">${V.at>=brief().length-1?'Finish':'Next story'}${ic('next')}</button>`
    :links;
   $('#dock').classList.toggle('tabs',!!$('#dock a'));
-  draw()}
+  draw();tvDraw()}
 function look(){const d=st.theme==='dark'||(st.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';$('#themeColor').content=d?'#131016':'#F7F4EE';document.body.classList.toggle('big',st.size==='large');document.body.classList.toggle('small',st.size==='small')}
 let tt;function toast(m){clearTimeout(tt);const t=$('#toast');t.textContent=m;t.hidden=false;tt=setTimeout(()=>t.hidden=true,3600)}
 const flip=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
@@ -715,7 +735,7 @@ function paintAccount(){const a=$('#account');if(a)a.innerHTML=accountHtml();con
 /* Only the line changes, so the photo does not flicker. */
 function setSync(s){synced=s;const l=$('#syncLine');if(l)l.innerHTML=syncLine()}
 function cloud(){
-  if(!SITE||session)return Promise.resolve();
+  if(!SITE||TEST||session)return Promise.resolve();
   return opening||=(async()=>{acct='loading';paintAccount();
     try{const[a,u,f]=await Promise.all(['app','auth','firestore-lite'].map(n=>import(`${SDK}firebase-${n}.js`)));const app=a.initializeApp(FIREBASE);
       session=u.getAuth(app);fb={...u,...f,db:f.getFirestore(app)};fb.onAuthStateChanged(session,onUser)}
@@ -760,7 +780,7 @@ const rest=()=>{el.classList.add('ease');el.classList.remove('ready','go');el.st
 const end=async()=>{if(!live)return;stop();if(!on)return;on=false;const go=d>=62;d=0;if(!go)return rest();
   el.classList.add('ease','go');el.style.transform='translateY(18px)';el.style.opacity=1;navigator.vibrate?.(8);
   try{await refreshAll()}finally{rest()}};
-addEventListener('touchstart',e=>{if(live||on||e.touches.length>1||scrollY>0||el.classList.contains('go')||!['today','news','markets','stock'].includes(route.name)||e.target.closest('input,.chart'))return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;live=true;addEventListener('touchmove',move,{passive:false})},{passive:true});
+addEventListener('touchstart',e=>{if(live||on||e.touches.length>1||scrollY>0||el.classList.contains('go')||!['today','news','markets','stock'].includes(route.name)||e.target.closest('input,.chart,#tv'))return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;live=true;addEventListener('touchmove',move,{passive:false})},{passive:true});
 addEventListener('touchend',end);addEventListener('touchcancel',()=>{if(live){stop();on=false;d=0;rest()}})}
 function refreshAll(){
   if(!SITE&&ai)return route.name==='stock'?ACT.getone():route.name==='markets'?ACT.getquotes():getNews();
@@ -775,7 +795,7 @@ if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.cl
   use('sample').then(async s=>{if(!s)return;ai=s;try{aiWeb=!!(await s.limits()).webSearch}catch{}render(true)}).catch(()=>{});
   try{const[db,u]=await Promise.all([use('db'),use('user')]);const id=db&&u&&await u.id();if(id){const ref=db.doc(`data/users/${id}/state`);store={async get(){const s=await ref.get();if(s.metadata?.fromCache)throw 0;return s.exists?s.data():null},set:v=>ref.set(v)};await sync()}}catch{}
 })();
-if(SITE&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(SITE&&!TEST&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
